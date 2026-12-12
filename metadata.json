@@ -1,0 +1,6 @@
+{
+  "name": "Pilltombas - Tasks and Meds",
+  "description": "Local-first medication adherence, custom task management, health diary, 5-minute persistent reminders, and AI doctor visit summaries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
