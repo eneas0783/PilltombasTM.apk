@@ -49,8 +49,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -94,11 +96,11 @@ private data class NavTab(
 )
 
 private val APP_TABS = listOf(
-    NavTab(ROUTE_TODAY, "Today", Icons.Filled.Today, Icons.Outlined.Today, "nav_today"),
-    NavTab(ROUTE_MEDS_TASKS, "Meds", Icons.Filled.Medication, Icons.Outlined.Medication, "nav_meds"),
-    NavTab(ROUTE_HEALTH_DIARY, "Diary", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart, "nav_diary"),
-    NavTab(ROUTE_DOCTOR_SUMMARY, "Doctor", Icons.Filled.Description, Icons.Outlined.Description, "nav_doctor"),
-    NavTab(ROUTE_SETTINGS, "Settings", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
+    NavTab(ROUTE_TODAY, "Hoje", Icons.Filled.Today, Icons.Outlined.Today, "nav_today"),
+    NavTab(ROUTE_MEDS_TASKS, "Remédios e Tarefas", Icons.Filled.Medication, Icons.Outlined.Medication, "nav_meds"),
+    NavTab(ROUTE_HEALTH_DIARY, "Diário de Saúde", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart, "nav_diary"),
+    NavTab(ROUTE_DOCTOR_SUMMARY, "Resumo Médico", Icons.Filled.Description, Icons.Outlined.Description, "nav_doctor"),
+    NavTab(ROUTE_SETTINGS, "Configurações e Backup", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
 )
 
 class MainActivity : ComponentActivity() {
@@ -198,8 +200,13 @@ fun PilltombasApp(
                                 label = {
                                     Text(
                                         text = tab.shortLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        softWrap = true,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 },
@@ -243,7 +250,17 @@ fun PilltombasApp(
                                         contentDescription = tab.shortLabel
                                     )
                                 },
-                                label = { Text(tab.shortLabel, style = MaterialTheme.typography.labelSmall) },
+                                label = {
+                                    Text(
+                                        text = tab.shortLabel,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2
+                                    )
+                                },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = ChampagneGold,
                                     selectedTextColor = ChampagneGold,

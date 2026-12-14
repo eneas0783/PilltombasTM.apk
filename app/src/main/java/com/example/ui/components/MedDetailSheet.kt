@@ -54,7 +54,6 @@ import com.example.data.local.ScheduleType
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberRefill
 import com.example.ui.theme.ChampagneGold
-import com.example.ui.theme.CrimsonContainer
 import com.example.ui.theme.CrimsonSkip
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldTaken
@@ -114,7 +113,7 @@ fun MedDetailSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     StatusPillChip(
-                        text = if (item.kind == ItemKind.MEDICATION) "MEDICATION" else "CUSTOM TASK",
+                        text = if (item.kind == ItemKind.MEDICATION) "MEDICAMENTO" else "TAREFA PERSONALIZADA",
                         textColor = ChampagneGold,
                         containerColor = MutedGoldTint
                     )
@@ -134,11 +133,11 @@ fun MedDetailSheet(
                     }
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = WarmSilverText)
+                    Icon(Icons.Filled.Close, contentDescription = "Fechar", tint = WarmSilverText)
                 }
             }
 
-            // Action bar
+            // Barra de ações
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -157,7 +156,7 @@ fun MedDetailSheet(
                 ) {
                     Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Edit & Dose", fontWeight = FontWeight.Bold)
+                    Text("Editar e Dose", fontWeight = FontWeight.Bold)
                 }
 
                 if (item.kind == ItemKind.MEDICATION && item.trackStock) {
@@ -173,35 +172,35 @@ fun MedDetailSheet(
                     ) {
                         Icon(Icons.Filled.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Restock")
+                        Text("Repor")
                     }
                 }
             }
 
-            // Schedule & Duration Summary
+            // Resumo de Esquema e Duração
             LuxuryCard(containerColor = ObsidianCardElevated) {
                 Text(
-                    text = "Schedule & Duration",
+                    text = "Esquema e Duração",
                     style = MaterialTheme.typography.titleSmall,
                     color = ChampagneGold
                 )
                 Spacer(Modifier.height(8.dp))
                 val freqDesc = when (item.scheduleType) {
-                    ScheduleType.DAILY -> "Every day"
+                    ScheduleType.DAILY -> if (slots.size > 1) "Todo dia (${slots.size} vezes por dia)" else "Todo dia"
                     ScheduleType.SPECIFIC_DAYS -> {
                         val days = (0..6).filter { (item.daysOfWeekMask and (1 shl it)) != 0 }
                             .joinToString(", ") { DateTimeUtils.dayShortName(it) }
-                        "Specific days: $days"
+                        "Dias da semana: $days"
                     }
-                    ScheduleType.INTERVAL_DAYS -> "Every ${item.intervalValue} day(s)"
-                    ScheduleType.INTERVAL_HOURS -> "Every ${item.intervalValue} hour(s)"
+                    ScheduleType.INTERVAL_DAYS -> "A cada ${item.intervalValue} dia(s)"
+                    ScheduleType.INTERVAL_HOURS -> "A cada ${item.intervalValue} hora(s)"
                 }
                 Text(text = freqDesc, style = MaterialTheme.typography.bodyMedium, color = IvoryText)
                 Spacer(Modifier.height(4.dp))
                 val durationDesc = when (item.durationType) {
-                    DurationType.ONGOING -> "Duration: Ongoing"
-                    DurationType.FOR_X_DAYS -> "Duration: ${item.durationDays ?: 1} days (until ${effectiveEndDay?.let { DateTimeUtils.formatEpochDay(it, "MMM d, yyyy") } ?: "—"})"
-                    DurationType.UNTIL_DATE -> "Duration: Until ${effectiveEndDay?.let { DateTimeUtils.formatEpochDay(it, "MMM d, yyyy") } ?: "—"}"
+                    DurationType.ONGOING -> "Duração: Contínuo"
+                    DurationType.FOR_X_DAYS -> "Duração: ${item.durationDays ?: 1} dias (até ${effectiveEndDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy") } ?: "—"})"
+                    DurationType.UNTIL_DATE -> "Duração: Até ${effectiveEndDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy") } ?: "—"}"
                 }
                 Text(text = durationDesc, style = MaterialTheme.typography.bodySmall, color = WarmSilverText)
 
@@ -227,7 +226,7 @@ fun MedDetailSheet(
                 }
             }
 
-            // Stock Level Card
+            // Nível de Estoque
             if (item.kind == ItemKind.MEDICATION && item.trackStock) {
                 LuxuryCard(
                     containerColor = ObsidianCardElevated,
@@ -238,11 +237,11 @@ fun MedDetailSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Inventory & Refill", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
+                        Text("Estoque e Reposição", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
                         if (isLowStock) {
-                            StatusPillChip("LOW STOCK", AmberRefill, AmberContainer)
+                            StatusPillChip("ESTOQUE BAIXO", AmberRefill, AmberContainer)
                         } else if (isExpiringSoon) {
-                            StatusPillChip("EXPIRING / ENDING", AmberRefill, AmberContainer)
+                            StatusPillChip("VENCENDO / FIM", AmberRefill, AmberContainer)
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -257,14 +256,14 @@ fun MedDetailSheet(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "${DateTimeUtils.formatDosage(item.stockCount)} ${item.unit} remaining • Refill alert at ≤ ${DateTimeUtils.formatDosage(item.refillThreshold)}",
+                        text = "Restam ${DateTimeUtils.formatDosage(item.stockCount)} ${item.unit} • Alerta de reposição em ≤ ${DateTimeUtils.formatDosage(item.refillThreshold)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = WarmSilverText
                     )
                     item.expiryDateEpochDay?.let { exp ->
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Expires: ${DateTimeUtils.formatEpochDay(exp, "MMM d, yyyy")}",
+                            text = "Validade: ${DateTimeUtils.formatEpochDay(exp, "d 'de' MMM 'de' yyyy")}",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isExpiringSoon) AmberRefill else MutedAshText
                         )
@@ -272,17 +271,17 @@ fun MedDetailSheet(
                 }
             }
 
-            // Dosage History Log
+            // Histórico de Alterações de Dosagem
             LuxuryCard(containerColor = ObsidianCardElevated) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.History, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Dosage Change History", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
+                    Text("Histórico de Alterações de Dose", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
                 }
                 Spacer(Modifier.height(10.dp))
                 if (changes.isEmpty()) {
                     Text(
-                        text = "No dosage modifications recorded yet.",
+                        text = "Nenhuma modificação de dosagem registrada ainda.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MutedAshText
                     )
@@ -299,7 +298,7 @@ fun MedDetailSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                StatusPillChip(ch.changeDirection, badgeColor, badgeBg)
+                                StatusPillChip(DateTimeUtils.translateChangeDirection(ch.changeDirection), badgeColor, badgeBg)
                                 Text(
                                     text = DateTimeUtils.formatMillis(ch.changedAtMillis),
                                     style = MaterialTheme.typography.labelSmall,
@@ -308,13 +307,13 @@ fun MedDetailSheet(
                             }
                             if (ch.previousSummary != "—") {
                                 Text(
-                                    text = "From: ${ch.previousSummary}",
+                                    text = "De: ${ch.previousSummary}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = WarmSilverText
                                 )
                             }
                             Text(
-                                text = "To: ${ch.newSummary}",
+                                text = "Para: ${ch.newSummary}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = IvoryText,
                                 fontWeight = FontWeight.Medium
@@ -337,21 +336,21 @@ fun MedDetailSheet(
                 }
             }
 
-            // Pause / Delete footer
+            // Rodapé Pausar / Excluir
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 TextButton(onClick = { onToggleActive(!item.isActive) }) {
                     Text(
-                        text = if (item.isActive) "Pause Schedule" else "Resume Schedule",
+                        text = if (item.isActive) "Pausar Esquema" else "Retomar Esquema",
                         color = ChampagneGold
                     )
                 }
                 TextButton(onClick = { showDeleteConfirm = true }) {
                     Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = CrimsonSkip, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Delete", color = CrimsonSkip)
+                    Text("Excluir", color = CrimsonSkip)
                 }
             }
         }
@@ -361,12 +360,12 @@ fun MedDetailSheet(
         AlertDialog(
             onDismissRequest = { showRestockDialog = false },
             containerColor = ObsidianCard,
-            title = { Text("Add Refill Stock", color = ChampagneGold) },
+            title = { Text("Adicionar Reposição", color = ChampagneGold) },
             text = {
                 OutlinedTextField(
                     value = restockAmountText,
                     onValueChange = { restockAmountText = it },
-                    label = { Text("Quantity added (${item.unit})") },
+                    label = { Text("Quantidade adicionada (${item.unit})") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     colors = goldFieldColors()
@@ -374,16 +373,16 @@ fun MedDetailSheet(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val amt = restockAmountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                    val amt = restockAmountText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
                     if (amt > 0.0) onRestock(amt)
                     showRestockDialog = false
                 }) {
-                    Text("Add Stock", color = ImperialGold, fontWeight = FontWeight.Bold)
+                    Text("Adicionar Estoque", color = ImperialGold, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRestockDialog = false }) {
-                    Text("Cancel", color = WarmSilverText)
+                    Text("Cancelar", color = WarmSilverText)
                 }
             }
         )
@@ -393,10 +392,10 @@ fun MedDetailSheet(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = ObsidianCard,
-            title = { Text("Delete ${item.name}?", color = CrimsonSkip) },
+            title = { Text("Excluir ${item.name}?", color = CrimsonSkip) },
             text = {
                 Text(
-                    "This removes the schedule, dosage change history, and logged events for this item from your device.",
+                    "Esta ação remove o esquema, o histórico de dosagens e os registros deste item do dispositivo.",
                     color = WarmSilverText
                 )
             },
@@ -405,12 +404,12 @@ fun MedDetailSheet(
                     showDeleteConfirm = false
                     onDelete()
                 }) {
-                    Text("Delete", color = CrimsonSkip, fontWeight = FontWeight.Bold)
+                    Text("Excluir", color = CrimsonSkip, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", color = WarmSilverText)
+                    Text("Cancelar", color = WarmSilverText)
                 }
             }
         )

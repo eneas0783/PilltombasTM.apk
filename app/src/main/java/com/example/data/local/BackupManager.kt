@@ -147,7 +147,7 @@ class BackupManager(
         runCatching {
             val (json, summary) = buildBackupJson()
             val out = context.contentResolver.openOutputStream(uri)
-                ?: error("Unable to open destination file for writing.")
+                ?: error("Não foi possível abrir o arquivo de destino para gravação.")
             out.use { stream ->
                 stream.write(json.toByteArray(Charsets.UTF_8))
                 stream.flush()
@@ -159,9 +159,9 @@ class BackupManager(
     suspend fun parseBackupFromUri(uri: Uri): Result<PilltombasBackupPayload> = withContext(Dispatchers.IO) {
         runCatching {
             val input = context.contentResolver.openInputStream(uri)
-                ?: error("Unable to open selected backup file.")
+                ?: error("Não foi possível abrir o arquivo de backup selecionado.")
             val text = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            adapter.fromJson(text) ?: error("Invalid Pilltombas backup JSON format.")
+            adapter.fromJson(text) ?: error("Formato JSON de backup do Pilltombas inválido.")
         }
     }
 
@@ -252,7 +252,7 @@ class BackupManager(
                 val healthDao = database.healthDiaryDao()
 
                 doseDao.clearAllEvents()
-                medDao.clearAllItems() // Cascades slots and dosage changes
+                medDao.clearAllItems()
                 healthDao.clearAllEntries()
 
                 medDao.insertItems(itemEntities)

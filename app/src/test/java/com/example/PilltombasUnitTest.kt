@@ -137,5 +137,9 @@ class PilltombasUnitTest {
         assertEquals(1, report.totalSkipped)
         assertTrue(report.markdownExport.contains("Vitamin D3"))
         assertTrue(report.markdownExport.contains("122/78"))
+        assertTrue(report.markdownExport.contains("Relatório Médico Pilltombas"))
+        assertTrue(report.markdownExport.contains("[AUMENTO]"))
+        assertEquals("INICIAL", DateTimeUtils.translateChangeDirection("INITIAL"))
+        assertEquals("REDUÇÃO", DateTimeUtils.translateChangeDirection("DECREASED"))
     }
 }

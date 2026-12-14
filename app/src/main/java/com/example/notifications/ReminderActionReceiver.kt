@@ -40,7 +40,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
                     scheduledMinuteOfDay = minuteOfDay,
                     dosageAmount = dosageAmount,
                     status = status,
-                    note = "Handled from lock-screen notification"
+                    note = "Respondido pela notificação na tela de bloqueio"
                 )
 
                 ReminderScheduler.cancelDoseAlarmAndNotification(
@@ -55,7 +55,6 @@ class ReminderActionReceiver : BroadcastReceiver() {
                     ReminderNotificationHelper.showRefillAlertNotification(context, lowStockItem)
                 }
 
-                // Notify ReminderAlertActivity if currently open
                 context.sendBroadcast(
                     Intent(ReminderConstants.ACTION_DISMISS_ALERT_ACTIVITY).setPackage(context.packageName)
                 )

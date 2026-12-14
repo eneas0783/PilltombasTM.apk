@@ -113,7 +113,7 @@ class PilltombasRepository(private val database: AppDatabase) {
                 id = existingId ?: 0L,
                 name = name.trim(),
                 kind = kind,
-                unit = unit.trim().ifEmpty { if (kind == ItemKind.TASK) "task" else "pill" },
+                unit = unit.trim().ifEmpty { if (kind == ItemKind.TASK) "tarefa" else "comprimidos" },
                 defaultDosageAmount = defaultDosageAmount,
                 intakeInstructions = intakeInstructions.trim(),
                 notes = notes.trim(),
@@ -161,7 +161,7 @@ class PilltombasRepository(private val database: AppDatabase) {
                         previousSummary = "—",
                         newSummary = newSummary,
                         changeDirection = "INITIAL",
-                        reason = dosageChangeReason.ifBlank { "Initial schedule created" },
+                        reason = dosageChangeReason.ifBlank { "Esquema inicial criado" },
                         changedAtMillis = now
                     )
                 )
@@ -190,7 +190,7 @@ class PilltombasRepository(private val database: AppDatabase) {
                             previousSummary = prevSummary,
                             newSummary = newSummary,
                             changeDirection = direction,
-                            reason = dosageChangeReason.ifBlank { "Dosage updated" },
+                            reason = dosageChangeReason.ifBlank { "Dosagem atualizada" },
                             changedAtMillis = now
                         )
                     )
@@ -203,9 +203,9 @@ class PilltombasRepository(private val database: AppDatabase) {
     private fun formatDoseSummary(slots: List<SlotInput>, unit: String): String {
         val total = slots.sumOf { it.dosageAmount }
         val perSlot = slots.joinToString(", ") {
-            "${DateTimeUtils.formatDosage(it.dosageAmount)} $unit @ ${DateTimeUtils.formatMinuteOfDay(it.minuteOfDay)}"
+            "${DateTimeUtils.formatDosage(it.dosageAmount)} $unit às ${DateTimeUtils.formatMinuteOfDay(it.minuteOfDay)}"
         }
-        return "${DateTimeUtils.formatDosage(total)} $unit/day ($perSlot)"
+        return "${DateTimeUtils.formatDosage(total)} $unit/dia ($perSlot)"
     }
 
     suspend fun toggleActive(itemId: Long, isActive: Boolean) {
@@ -228,10 +228,6 @@ class PilltombasRepository(private val database: AppDatabase) {
         )
     }
 
-    /**
-     * Records a Taken or Skipped action, prevents duplicate stock deductions, and returns
-     * the updated MedTaskEntity if stock crossed into low-stock alert territory.
-     */
     suspend fun recordDoseAction(
         itemId: Long,
         slotId: Long,
@@ -245,7 +241,6 @@ class PilltombasRepository(private val database: AppDatabase) {
             val item = medDao.getItemById(itemId) ?: return@withTransaction null
             val existing = doseDao.findEvent(itemId, slotId, scheduledDateEpochDay, scheduledMinuteOfDay)
 
-            // Adjust stock cleanly relative to previous status
             var updatedStock = item.stockCount
             if (item.trackStock && item.kind == ItemKind.MEDICATION) {
                 if (existing?.status == DoseStatus.TAKEN && status != DoseStatus.TAKEN) {
@@ -345,7 +340,7 @@ class PilltombasRepository(private val database: AppDatabase) {
                     var idx = 0
                     while (currentMin < 1440 && idx < 24) {
                         val syntheticSlotId = -(item.id * 100L + idx + 1L)
-                        list.add(Triple(syntheticSlotId, currentMin, doseAmt to "Every ${item.intervalValue}h"))
+                        list.add(Triple(syntheticSlotId, currentMin, doseAmt to "A cada ${item.intervalValue}h"))
                         currentMin += stepMinutes
                         idx++
                     }

@@ -112,8 +112,8 @@ class ReminderAlertActivity : ComponentActivity() {
         val epochDay = intent.getLongExtra(ReminderConstants.EXTRA_EPOCH_DAY, DateTimeUtils.todayEpochDay())
         val minuteOfDay = intent.getIntExtra(ReminderConstants.EXTRA_MINUTE_OF_DAY, DateTimeUtils.currentMinuteOfDay())
         val dosageAmount = intent.getDoubleExtra(ReminderConstants.EXTRA_DOSAGE_AMOUNT, 1.0)
-        val itemName = intent.getStringExtra(ReminderConstants.EXTRA_ITEM_NAME) ?: "Scheduled Dose"
-        val unit = intent.getStringExtra(ReminderConstants.EXTRA_ITEM_UNIT) ?: "pill"
+        val itemName = intent.getStringExtra(ReminderConstants.EXTRA_ITEM_NAME) ?: "Dose Agendada"
+        val unit = intent.getStringExtra(ReminderConstants.EXTRA_ITEM_UNIT) ?: "comprimidos"
         val isMedication = intent.getBooleanExtra(ReminderConstants.EXTRA_IS_MEDICATION, true)
         val instructions = intent.getStringExtra(ReminderConstants.EXTRA_INSTRUCTIONS) ?: ""
         val repeatCount = intent.getIntExtra(ReminderConstants.EXTRA_REPEAT_COUNT, 0)
@@ -160,16 +160,16 @@ class ReminderAlertActivity : ComponentActivity() {
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.NotificationsActive,
-                                        contentDescription = "Active alarm",
+                                        contentDescription = "Alarme ativo",
                                         tint = ChampagneGold,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = if (repeatCount > 0) {
-                                            "REMINDER #${repeatCount + 1} • 5-MIN REPEAT"
+                                            "LEMBRETE #${repeatCount + 1} • REPETIÇÃO DE 5 MIN"
                                         } else {
-                                            "SCHEDULED NOW • PERSISTENT ALERT"
+                                            "AGENDADO AGORA • ALERTA PERSISTENTE"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = ChampagneGold
@@ -217,7 +217,7 @@ class ReminderAlertActivity : ComponentActivity() {
                                 text = if (isMedication) {
                                     "${DateTimeUtils.formatDosage(dosageAmount)} $unit"
                                 } else {
-                                    "Daily Health Task"
+                                    "Tarefa Diária de Saúde"
                                 },
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = ChampagneGold
@@ -262,7 +262,7 @@ class ReminderAlertActivity : ComponentActivity() {
                                 Icon(Icons.Filled.Check, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (isMedication) "MARK AS TAKEN" else "COMPLETE TASK",
+                                    text = if (isMedication) "MARCAR COMO TOMADO" else "CONCLUIR TAREFA",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -286,7 +286,7 @@ class ReminderAlertActivity : ComponentActivity() {
                                 ) {
                                     Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("SKIP")
+                                    Text("PULAR")
                                 }
 
                                 OutlinedButton(
@@ -301,7 +301,7 @@ class ReminderAlertActivity : ComponentActivity() {
                                 ) {
                                     Icon(Icons.Filled.Snooze, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("5M REPEAT")
+                                    Text("REPETIR 5M")
                                 }
                             }
                         }
@@ -334,7 +334,7 @@ class ReminderAlertActivity : ComponentActivity() {
                     scheduledMinuteOfDay = minuteOfDay,
                     dosageAmount = dosageAmount,
                     status = status,
-                    note = "Handled from lock-screen alarm"
+                    note = "Respondido pelo alarme na tela de bloqueio"
                 )
                 ReminderScheduler.cancelDoseAlarmAndNotification(
                     applicationContext, itemId, slotId, epochDay, minuteOfDay

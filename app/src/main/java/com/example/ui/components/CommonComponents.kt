@@ -80,7 +80,6 @@ fun GoldCapsuleBadge(
         val top = (h - capsuleHeight) / 2f
 
         rotate(degrees = 38f) {
-            // Top half (champagne gold)
             drawRoundRect(
                 brush = Brush.linearGradient(
                     colors = listOf(ChampagneGold, ImperialGold),
@@ -91,7 +90,6 @@ fun GoldCapsuleBadge(
                 size = Size(capsuleWidth, capsuleHeight),
                 cornerRadius = CornerRadius(capsuleWidth / 2f, capsuleWidth / 2f)
             )
-            // Bottom half darker burnished gold overlay
             drawRoundRect(
                 brush = Brush.linearGradient(
                     colors = listOf(ImperialGold, BurnishedGold),
@@ -102,7 +100,6 @@ fun GoldCapsuleBadge(
                 size = Size(capsuleWidth, capsuleHeight * 0.52f),
                 cornerRadius = CornerRadius(capsuleWidth / 2f, capsuleWidth / 2f)
             )
-            // Subtle center seam
             drawLine(
                 color = PureBlack.copy(alpha = 0.65f),
                 start = Offset(left + 1f, top + capsuleHeight * 0.5f),
@@ -364,7 +361,7 @@ fun InteractiveTrendChart(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Log entries with this metric to see your trend curve.",
+                    text = "Registre medições com esta métrica para visualizar a curva de tendência.",
                     style = MaterialTheme.typography.bodySmall,
                     color = WarmSilverText,
                     textAlign = TextAlign.Center,
@@ -433,7 +430,6 @@ fun InteractiveTrendChart(
                 val w = (size.width - padX * 2f).coerceAtLeast(1f)
                 val h = (size.height - padY * 2f).coerceAtLeast(1f)
 
-                // Horizontal reference grid lines
                 for (i in 0..3) {
                     val y = padY + (h * i / 3f)
                     drawLine(
@@ -457,7 +453,6 @@ fun InteractiveTrendChart(
 
                 val primaryOffsets = points.mapIndexed { i, p -> Offset(xAt(i), yAt(p.primaryValue)) }
 
-                // Area gradient under primary line
                 if (primaryOffsets.size >= 2) {
                     val fillPath = Path().apply {
                         moveTo(primaryOffsets.first().x, padY + h)
@@ -490,7 +485,6 @@ fun InteractiveTrendChart(
                     )
                 }
 
-                // Secondary series (e.g., Diastolic BP)
                 if (secondaryColor != null) {
                     val secOffsets = points.mapIndexedNotNull { i, p ->
                         p.secondaryValue?.let { Offset(xAt(i), yAt(it)) }
@@ -521,7 +515,6 @@ fun InteractiveTrendChart(
                     }
                 }
 
-                // Selected vertical hairline + primary dots
                 val selX = primaryOffsets[safeIndex].x
                 drawLine(
                     color = primaryColor.copy(alpha = 0.35f),
@@ -552,17 +545,17 @@ fun InteractiveTrendChart(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Min: ${formatCompactFloat(rawMin)}",
+                    text = "Mín: ${formatCompactFloat(rawMin)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MutedAshText
                 )
                 Text(
-                    text = "Tap chart points to inspect",
+                    text = "Toque nos pontos do gráfico",
                     style = MaterialTheme.typography.labelSmall,
                     color = MutedAshText
                 )
                 Text(
-                    text = "Max: ${formatCompactFloat(rawMax)}",
+                    text = "Máx: ${formatCompactFloat(rawMax)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MutedAshText
                 )
@@ -592,6 +585,6 @@ private fun formatCompactFloat(v: Float): String {
     return if (abs(v % 1f) < 0.05f) {
         v.roundToInt().toString()
     } else {
-        String.format(Locale.US, "%.1f", v)
+        String.format(Locale("pt", "BR"), "%.1f", v)
     }
 }

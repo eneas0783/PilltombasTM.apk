@@ -69,11 +69,13 @@ import com.example.util.DateTimeUtils
 import java.util.Locale
 
 private enum class MetricChartTab(val label: String) {
-    BP("Blood Pressure"),
-    WEIGHT("Weight"),
-    SUGAR("Blood Sugar"),
-    MOOD("Mood")
+    BP("Pressão Arterial"),
+    WEIGHT("Peso"),
+    SUGAR("Glicemia"),
+    MOOD("Humor")
 }
+
+private val PT_BR_LOCALE = Locale("pt", "BR")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -101,7 +103,7 @@ fun HealthDiaryScreen(
         when (selectedMetric) {
             MetricChartTab.BP -> chronoEntries.filter { it.systolicBp != null && it.diastolicBp != null }.map {
                 ChartDataPoint(
-                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "MMM d, h:mm a"),
+                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "d 'de' MMM, HH:mm"),
                     primaryValue = it.systolicBp!!.toFloat(),
                     secondaryValue = it.diastolicBp!!.toFloat(),
                     tooltipText = "${it.systolicBp}/${it.diastolicBp} mmHg"
@@ -112,9 +114,9 @@ fun HealthDiaryScreen(
                 val unit = if (usePounds) "lb" else "kg"
                 val v = (it.weightKg!! * factor)
                 ChartDataPoint(
-                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "MMM d"),
+                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "d 'de' MMM"),
                     primaryValue = v.toFloat(),
-                    tooltipText = String.format(Locale.US, "%.1f %s", v, unit)
+                    tooltipText = String.format(PT_BR_LOCALE, "%.1f %s", v, unit)
                 )
             }
             MetricChartTab.SUGAR -> chronoEntries.filter { it.bloodSugarMgDl != null }.map {
@@ -122,14 +124,14 @@ fun HealthDiaryScreen(
                 val unit = if (useMmolL) "mmol/L" else "mg/dL"
                 val v = (it.bloodSugarMgDl!! * factor)
                 ChartDataPoint(
-                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "MMM d, h:mm a"),
+                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "d 'de' MMM, HH:mm"),
                     primaryValue = v.toFloat(),
-                    tooltipText = String.format(Locale.US, "%.1f %s", v, unit)
+                    tooltipText = String.format(PT_BR_LOCALE, "%.1f %s", v, unit)
                 )
             }
             MetricChartTab.MOOD -> chronoEntries.map {
                 ChartDataPoint(
-                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "MMM d"),
+                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "d 'de' MMM"),
                     primaryValue = it.moodScore.toFloat(),
                     tooltipText = "${it.moodScore} / 5"
                 )
@@ -158,12 +160,12 @@ fun HealthDiaryScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Health Diary",
+                            text = "Diário de Saúde",
                             style = MaterialTheme.typography.displaySmall,
                             color = ChampagneGold
                         )
                         Text(
-                            text = "Mood, physical symptoms & vital trend analytics",
+                            text = "Humor, sintomas físicos e gráficos de sinais vitais",
                             style = MaterialTheme.typography.bodyMedium,
                             color = WarmSilverText
                         )
@@ -179,16 +181,16 @@ fun HealthDiaryScreen(
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("+ Check-In", fontWeight = FontWeight.Bold)
+                        Text("+ Registrar", fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
-            // Range + Metric Switchers
+            // Filtros de Período + Métrica
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(7 to "7D", 30 to "30D", 0 to "All").forEach { (d, lbl) ->
+                        listOf(7 to "7D", 30 to "30D", 0 to "Tudo").forEach { (d, lbl) ->
                             val sel = daysRange == d
                             FilterChip(
                                 selected = sel,
@@ -218,17 +220,17 @@ fun HealthDiaryScreen(
                 }
             }
 
-            // Interactive Trend Chart
+            // Gráfico Interativo de Tendências
             item {
                 val (unitLbl, primCol, secCol, pLeg, sLeg) = when (selectedMetric) {
-                    MetricChartTab.BP -> ChartMeta("mmHg", ImperialGold, CyanMetric, "Systolic", "Diastolic")
-                    MetricChartTab.WEIGHT -> ChartMeta(if (usePounds) "lb" else "kg", ChampagneGold, null, "Weight", "")
-                    MetricChartTab.SUGAR -> ChartMeta(if (useMmolL) "mmol/L" else "mg/dL", VioletMetric, null, "Glucose", "")
-                    MetricChartTab.MOOD -> ChartMeta("1 (Rough) – 5 (Great)", EmeraldTaken, null, "Mood", "")
+                    MetricChartTab.BP -> ChartMeta("mmHg", ImperialGold, CyanMetric, "Sistólica", "Diastólica")
+                    MetricChartTab.WEIGHT -> ChartMeta(if (usePounds) "lb" else "kg", ChampagneGold, null, "Peso", "")
+                    MetricChartTab.SUGAR -> ChartMeta(if (useMmolL) "mmol/L" else "mg/dL", VioletMetric, null, "Glicemia", "")
+                    MetricChartTab.MOOD -> ChartMeta("1 (Muito ruim) – 5 (Ótimo)", EmeraldTaken, null, "Humor", "")
                 }
 
                 InteractiveTrendChart(
-                    title = "${selectedMetric.label} Trend",
+                    title = "Tendência de ${selectedMetric.label}",
                     unitLabel = unitLbl,
                     points = chartPoints,
                     primaryColor = primCol,
@@ -238,13 +240,13 @@ fun HealthDiaryScreen(
                 )
             }
 
-            // Logged Entries
+            // Registros Salvos
             if (filteredEntries.isEmpty()) {
                 item {
                     EmptyStatePanel(
-                        title = "No Health Entries Logged",
-                        subtitle = "Record daily mood, symptoms, blood pressure, weight, and blood sugar to visualize trends and generate doctor reports.",
-                        ctaLabel = "+ Log Health Check-In",
+                        title = "Nenhum Registro no Diário",
+                        subtitle = "Registre humor diário, sintomas, pressão arterial, peso e glicemia para acompanhar gráficos e gerar relatórios médicos.",
+                        ctaLabel = "+ Registrar no Diário",
                         ctaTestTag = "empty_diary_log_button",
                         onCtaClick = onOpenNewEntry
                     )
@@ -252,7 +254,7 @@ fun HealthDiaryScreen(
             } else {
                 item {
                     Text(
-                        text = "Diary Logs (${filteredEntries.size})",
+                        text = "Registros do Diário (${filteredEntries.size})",
                         style = MaterialTheme.typography.titleMedium,
                         color = ChampagneGold
                     )
@@ -277,7 +279,7 @@ fun HealthDiaryScreen(
             containerColor = ImperialGold,
             contentColor = PureBlack
         ) {
-            Icon(Icons.Filled.Add, contentDescription = "Log health check-in")
+            Icon(Icons.Filled.Add, contentDescription = "Registrar no diário de saúde")
         }
     }
 }
@@ -299,11 +301,11 @@ private fun HealthEntryCard(
     onDelete: () -> Unit
 ) {
     val moodLabel = when (entry.moodScore) {
-        1 -> "1/5 Rough"
-        2 -> "2/5 Low"
-        3 -> "3/5 Neutral"
-        4 -> "4/5 Good"
-        else -> "5/5 Great"
+        1 -> "1/5 Muito ruim"
+        2 -> "2/5 Baixo"
+        3 -> "3/5 Neutro"
+        4 -> "4/5 Bom"
+        else -> "5/5 Ótimo"
     }
     val (moodColor, moodBg) = when {
         entry.moodScore >= 4 -> EmeraldTaken to EmeraldContainer
@@ -319,7 +321,7 @@ private fun HealthEntryCard(
         ) {
             Column {
                 Text(
-                    text = DateTimeUtils.formatMillis(entry.recordedAtMillis, "EEE, MMM d · h:mm a"),
+                    text = DateTimeUtils.formatMillis(entry.recordedAtMillis, "EEE, d 'de' MMM · HH:mm"),
                     style = MaterialTheme.typography.titleSmall,
                     color = IvoryText
                 )
@@ -329,7 +331,7 @@ private fun HealthEntryCard(
                 IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Filled.DeleteOutline,
-                        contentDescription = "Delete entry",
+                        contentDescription = "Excluir registro",
                         tint = MutedAshText,
                         modifier = Modifier.size(18.dp)
                     )
@@ -353,7 +355,7 @@ private fun HealthEntryCard(
                 }
                 if (entry.symptomSeverity > 0) {
                     StatusPillChip(
-                        text = "Severity ${entry.symptomSeverity}/5",
+                        text = "Intensidade ${entry.symptomSeverity}/5",
                         textColor = WarmSilverText,
                         containerColor = ObsidianCardElevated
                     )
@@ -363,20 +365,20 @@ private fun HealthEntryCard(
 
         val metricPills = buildList {
             if (entry.systolicBp != null && entry.diastolicBp != null) {
-                add("BP ${entry.systolicBp}/${entry.diastolicBp} mmHg")
+                add("PA ${entry.systolicBp}/${entry.diastolicBp} mmHg")
             }
             entry.weightKg?.let { kg ->
                 val v = if (usePounds) kg * 2.20462 else kg
                 val u = if (usePounds) "lb" else "kg"
-                add(String.format(Locale.US, "Weight %.1f %s", v, u))
+                add(String.format(PT_BR_LOCALE, "Peso %.1f %s", v, u))
             }
             entry.bloodSugarMgDl?.let { mg ->
                 val v = if (useMmolL) mg / 18.0 else mg
                 val u = if (useMmolL) "mmol/L" else "mg/dL"
-                add(String.format(Locale.US, "Glucose %.1f %s", v, u))
+                add(String.format(PT_BR_LOCALE, "Glicemia %.1f %s", v, u))
             }
             entry.heartRateBpm?.let { hr ->
-                add("HR $hr bpm")
+                add("FC $hr bpm")
             }
         }
 

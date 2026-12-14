@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -68,14 +66,14 @@ fun HealthLogSheet(
     var moodScore by remember { mutableIntStateOf(4) }
     val defaultSymptoms = remember {
         mutableStateListOf(
-            "Fatigue",
-            "Headache",
-            "Nausea",
-            "Dizziness",
-            "Brain Fog",
-            "Joint Pain",
-            "Insomnia",
-            "Anxiety"
+            "Fadiga",
+            "Dor de cabeça",
+            "Náusea",
+            "Tontura",
+            "Névoa mental",
+            "Dor articular",
+            "Insônia",
+            "Ansiedade"
         )
     }
     val selectedSymptoms = remember { mutableStateListOf<String>() }
@@ -89,7 +87,7 @@ fun HealthLogSheet(
     var heartRateText by remember { mutableStateOf("") }
     var notesText by remember { mutableStateOf("") }
 
-    val moodLabels = listOf(1 to "Rough", 2 to "Low", 3 to "Neutral", 4 to "Good", 5 to "Great")
+    val moodLabels = listOf(1 to "Muito ruim", 2 to "Baixo", 3 to "Neutro", 4 to "Bom", 5 to "Ótimo")
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -112,18 +110,18 @@ fun HealthLogSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Log Health Check-In",
+                    text = "Registrar no Diário",
                     style = MaterialTheme.typography.headlineMedium,
                     color = ChampagneGold
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = WarmSilverText)
+                    Icon(Icons.Filled.Close, contentDescription = "Fechar", tint = WarmSilverText)
                 }
             }
 
-            // Mood Selector
+            // Humor
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Mood", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
+                Text("Humor", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -141,9 +139,9 @@ fun HealthLogSheet(
                 }
             }
 
-            // Physical Symptoms
+            // Sintomas Físicos
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Physical Symptoms", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
+                Text("Sintomas Físicos", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -170,7 +168,7 @@ fun HealthLogSheet(
                     OutlinedTextField(
                         value = customSymptomText,
                         onValueChange = { customSymptomText = it },
-                        label = { Text("Add custom symptom") },
+                        label = { Text("Adicionar sintoma personalizado") },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         colors = goldFieldColors()
@@ -187,13 +185,13 @@ fun HealthLogSheet(
                         modifier = Modifier.height(54.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold)
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "Add symptom")
+                        Icon(Icons.Filled.Add, contentDescription = "Adicionar sintoma")
                     }
                 }
 
                 if (selectedSymptoms.isNotEmpty()) {
                     Text(
-                        text = "Symptom Severity: $severity / 5",
+                        text = "Intensidade dos Sintomas: $severity / 5",
                         style = MaterialTheme.typography.bodySmall,
                         color = WarmSilverText
                     )
@@ -210,9 +208,9 @@ fun HealthLogSheet(
                 }
             }
 
-            // Vitals Metrics
+            // Métricas de Saúde
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Health Metrics (optional)", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
+                Text("Métricas de Saúde (opcional)", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -220,7 +218,7 @@ fun HealthLogSheet(
                     OutlinedTextField(
                         value = systolicText,
                         onValueChange = { systolicText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Systolic BP") },
+                        label = { Text("PA Sistólica") },
                         placeholder = { Text("120") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
@@ -230,7 +228,7 @@ fun HealthLogSheet(
                     OutlinedTextField(
                         value = diastolicText,
                         onValueChange = { diastolicText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Diastolic BP") },
+                        label = { Text("PA Diastólica") },
                         placeholder = { Text("80") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
@@ -246,7 +244,7 @@ fun HealthLogSheet(
                     OutlinedTextField(
                         value = weightText,
                         onValueChange = { weightText = it },
-                        label = { Text(if (usePounds) "Weight (lb)" else "Weight (kg)") },
+                        label = { Text(if (usePounds) "Peso (lb)" else "Peso (kg)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
@@ -255,7 +253,7 @@ fun HealthLogSheet(
                     OutlinedTextField(
                         value = bloodSugarText,
                         onValueChange = { bloodSugarText = it },
-                        label = { Text(if (useMmolL) "Glucose (mmol/L)" else "Glucose (mg/dL)") },
+                        label = { Text(if (useMmolL) "Glicemia (mmol/L)" else "Glicemia (mg/dL)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
@@ -266,7 +264,7 @@ fun HealthLogSheet(
                 OutlinedTextField(
                     value = heartRateText,
                     onValueChange = { heartRateText = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("Heart Rate (bpm)") },
+                    label = { Text("Freq. Cardíaca (bpm)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -277,18 +275,18 @@ fun HealthLogSheet(
             OutlinedTextField(
                 value = notesText,
                 onValueChange = { notesText = it },
-                label = { Text("Diary Notes") },
-                placeholder = { Text("How are you feeling after today's doses?") },
+                label = { Text("Anotações do Diário") },
+                placeholder = { Text("Como você está se sentindo após as doses de hoje?") },
                 modifier = Modifier.fillMaxWidth(),
                 colors = goldFieldColors()
             )
 
             Button(
                 onClick = {
-                    val weightEntered = weightText.toDoubleOrNull()
+                    val weightEntered = weightText.replace(',', '.').toDoubleOrNull()
                     val weightKg = weightEntered?.let { if (usePounds) it / 2.20462 else it }
 
-                    val sugarEntered = bloodSugarText.toDoubleOrNull()
+                    val sugarEntered = bloodSugarText.replace(',', '.').toDoubleOrNull()
                     val sugarMgDl = sugarEntered?.let { if (useMmolL) it * 18.0 else it }
 
                     onSave(
@@ -317,7 +315,7 @@ fun HealthLogSheet(
                 ),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("Save Health Entry", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text("Salvar Registro", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -111,28 +111,28 @@ fun MedsTasksScreen(
         ) {
             item {
                 Text(
-                    text = "Meds & Tasks",
+                    text = "Remédios e Tarefas",
                     style = MaterialTheme.typography.displaySmall,
                     color = ChampagneGold
                 )
                 Text(
-                    text = "Custom prescriptions, multi-dose schedules, stock alerts & dose history",
+                    text = "Prescrições personalizadas, múltiplos horários, alertas de estoque e histórico",
                     style = MaterialTheme.typography.bodyMedium,
                     color = WarmSilverText
                 )
             }
 
-            // Filter Chips
+            // Chips de Filtro
             item {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     val options = listOf(
-                        MedsFilter.ALL to "All (${items.size})",
-                        MedsFilter.MEDS to "Meds (${items.count { it.item.kind == ItemKind.MEDICATION }})",
-                        MedsFilter.TASKS to "Tasks (${items.count { it.item.kind == ItemKind.TASK }})",
-                        MedsFilter.ALERTS to "Refill Alerts (${items.count { isLowStock(it.item) || isExpiringSoon(it.item) }})"
+                        MedsFilter.ALL to "Todos (${items.size})",
+                        MedsFilter.MEDS to "Remédios (${items.count { it.item.kind == ItemKind.MEDICATION }})",
+                        MedsFilter.TASKS to "Tarefas (${items.count { it.item.kind == ItemKind.TASK }})",
+                        MedsFilter.ALERTS to "Alertas (${items.count { isLowStock(it.item) || isExpiringSoon(it.item) }})"
                     )
                     options.forEach { (opt, label) ->
                         val sel = filter == opt
@@ -147,7 +147,7 @@ fun MedsTasksScreen(
                 }
             }
 
-            // Quick Add Row
+            // Botões Rápidos de Adição
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -165,7 +165,7 @@ fun MedsTasksScreen(
                     ) {
                         Icon(Icons.Filled.Medication, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("+ Medication")
+                        Text("+ Medicamento")
                     }
                     OutlinedButton(
                         onClick = { onAddNew(ItemKind.TASK) },
@@ -179,7 +179,7 @@ fun MedsTasksScreen(
                     ) {
                         Icon(Icons.Filled.TaskAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("+ Custom Task")
+                        Text("+ Tarefa")
                     }
                 }
             }
@@ -187,13 +187,13 @@ fun MedsTasksScreen(
             if (filteredItems.isEmpty()) {
                 item {
                     EmptyStatePanel(
-                        title = if (filter == MedsFilter.ALERTS) "No Refill Alerts" else "No Entries Yet",
+                        title = if (filter == MedsFilter.ALERTS) "Sem Alertas de Reposição" else "Nenhum Cadastro Ainda",
                         subtitle = if (filter == MedsFilter.ALERTS) {
-                            "All tracked medications currently have stock above your refill threshold."
+                            "Todos os medicamentos monitorados estão com estoque acima do limite de alerta."
                         } else {
-                            "Manually enter any medication name, custom unit (pill, mL, mg, drops), dosage schedule, or daily health task."
+                            "Digite manualmente qualquer nome de medicamento, unidade personalizada (comprimidos, mL, mg, gotas), horários de dose ou tarefa diária de saúde."
                         },
-                        ctaLabel = "+ Create First Entry",
+                        ctaLabel = "+ Criar Primeiro Cadastro",
                         ctaTestTag = "empty_meds_add_button",
                         onCtaClick = { onAddNew(ItemKind.MEDICATION) }
                     )
@@ -217,19 +217,19 @@ fun MedsTasksScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 StatusPillChip(
-                                    text = if (item.kind == ItemKind.MEDICATION) "MEDICATION" else "TASK",
+                                    text = if (item.kind == ItemKind.MEDICATION) "MEDICAMENTO" else "TAREFA",
                                     textColor = ChampagneGold,
                                     containerColor = MutedGoldTint
                                 )
                                 if (!item.isActive) {
                                     Spacer(Modifier.width(6.dp))
-                                    StatusPillChip("PAUSED", WarmSilverText, ObsidianCardElevated)
+                                    StatusPillChip("PAUSADO", WarmSilverText, ObsidianCardElevated)
                                 }
                             }
                             if (lowStock) {
-                                StatusPillChip("LOW STOCK", AmberRefill, AmberContainer)
+                                StatusPillChip("ESTOQUE BAIXO", AmberRefill, AmberContainer)
                             } else if (expSoon) {
-                                StatusPillChip("EXPIRING / ENDING", AmberRefill, AmberContainer)
+                                StatusPillChip("VENCE / TERMINA EM BREVE", AmberRefill, AmberContainer)
                             }
                         }
 
@@ -252,7 +252,7 @@ fun MedsTasksScreen(
 
                         Spacer(Modifier.height(10.dp))
 
-                        // Multiple dosage slots summary
+                        // Resumo de múltiplos horários/doses
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -273,23 +273,23 @@ fun MedsTasksScreen(
                             }
                         }
 
-                        // Duration indicator
+                        // Indicador de duração
                         val durLabel = when (item.durationType) {
-                            DurationType.ONGOING -> "Ongoing"
+                            DurationType.ONGOING -> "Contínuo"
                             DurationType.FOR_X_DAYS -> {
                                 val elapsed = (today - item.startDateEpochDay + 1).coerceAtLeast(1)
-                                "Day $elapsed of ${item.durationDays ?: 1}"
+                                "Dia $elapsed de ${item.durationDays ?: 1}"
                             }
-                            DurationType.UNTIL_DATE -> "Until ${endDay?.let { DateTimeUtils.formatEpochDay(it, "MMM d") } ?: "—"}"
+                            DurationType.UNTIL_DATE -> "Até ${endDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM") } ?: "—"}"
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Duration: $durLabel • Tap for dosage history & editing",
+                            text = "Duração: $durLabel • Toque para histórico e edição",
                             style = MaterialTheme.typography.bodySmall,
                             color = MutedAshText
                         )
 
-                        // Stock Bar
+                        // Barra de Estoque
                         if (item.kind == ItemKind.MEDICATION && item.trackStock) {
                             Spacer(Modifier.height(12.dp))
                             val denom = (item.refillThreshold * 4.0).coerceAtLeast(item.stockCount).coerceAtLeast(1.0)
@@ -308,7 +308,7 @@ fun MedsTasksScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Stock: ${DateTimeUtils.formatDosage(item.stockCount)} ${item.unit} (alert ≤ ${DateTimeUtils.formatDosage(item.refillThreshold)})",
+                                    text = "Estoque: ${DateTimeUtils.formatDosage(item.stockCount)} ${item.unit} (alerta ≤ ${DateTimeUtils.formatDosage(item.refillThreshold)})",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (lowStock) AmberRefill else WarmSilverText
                                 )
@@ -329,7 +329,7 @@ fun MedsTasksScreen(
                 }
             }
 
-            // Recent Dosage Change History section
+            // Seção de Histórico Recente de Alterações de Dosagem
             if (dosageChanges.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(4.dp))
@@ -337,7 +337,7 @@ fun MedsTasksScreen(
                         Icon(Icons.Filled.History, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Recent Dosage History Log",
+                            text = "Histórico Recente de Dosagens",
                             style = MaterialTheme.typography.titleMedium,
                             color = ChampagneGold
                         )
@@ -356,7 +356,7 @@ fun MedsTasksScreen(
                                 color = IvoryText
                             )
                             StatusPillChip(
-                                text = ch.changeDirection,
+                                text = DateTimeUtils.translateChangeDirection(ch.changeDirection),
                                 textColor = ChampagneGold,
                                 containerColor = MutedGoldTint
                             )
@@ -387,7 +387,7 @@ fun MedsTasksScreen(
             containerColor = ImperialGold,
             contentColor = PureBlack
         ) {
-            Icon(Icons.Filled.Add, contentDescription = "Add medication")
+            Icon(Icons.Filled.Add, contentDescription = "Adicionar medicamento")
         }
     }
 }

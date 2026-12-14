@@ -283,7 +283,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _doctorReportState.value = DoctorReportUiState.Ready(result)
             } catch (e: Exception) {
                 _doctorReportState.value = DoctorReportUiState.Error(
-                    e.localizedMessage ?: "Failed to compile doctor summary report."
+                    e.localizedMessage ?: "Falha ao compilar o resumo médico."
                 )
             }
         }
@@ -294,9 +294,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = backupManager.exportToUri(uri)
             _backupMessage.value = result.fold(
                 onSuccess = {
-                    "Backup exported: ${it.itemCount} meds/tasks, ${it.doseEventCount} dose logs, ${it.healthLogCount} diary entries."
+                    "Backup exportado: ${it.itemCount} remédios/tarefas, ${it.doseEventCount} registros de doses, ${it.healthLogCount} registros do diário."
                 },
-                onFailure = { "Export failed: ${it.localizedMessage ?: "Unknown error"}" }
+                onFailure = { "Falha ao exportar backup: ${it.localizedMessage ?: "Erro desconhecido"}" }
             )
         }
     }
@@ -306,7 +306,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = backupManager.parseBackupFromUri(uri)
             result.fold(
                 onSuccess = { _pendingRestorePayload.value = it },
-                onFailure = { _backupMessage.value = "Invalid backup file: ${it.localizedMessage ?: "Unknown error"}" }
+                onFailure = { _backupMessage.value = "Arquivo de backup inválido: ${it.localizedMessage ?: "Erro desconhecido"}" }
             )
         }
     }
@@ -323,9 +323,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ReminderScheduler.rescheduleAllUpcoming(appContext)
             _backupMessage.value = result.fold(
                 onSuccess = {
-                    "Restored ${it.itemCount} meds/tasks, ${it.doseEventCount} dose logs, and ${it.healthLogCount} health entries."
+                    "Restaurado com sucesso: ${it.itemCount} remédios/tarefas, ${it.doseEventCount} registros de doses e ${it.healthLogCount} registros de saúde."
                 },
-                onFailure = { "Restore failed: ${it.localizedMessage ?: "Unknown error"}" }
+                onFailure = { "Falha ao restaurar backup: ${it.localizedMessage ?: "Erro desconhecido"}" }
             )
         }
     }
@@ -364,11 +364,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val sampleItem = allItemsWithDetails.value.firstOrNull { it.item.isActive }?.item
                 ?: MedTaskEntity(
                     id = 999999L,
-                    name = "Test Gold Alert",
+                    name = "Alerta de Teste",
                     kind = ItemKind.MEDICATION,
-                    unit = "capsule",
+                    unit = "cápsula",
                     defaultDosageAmount = 1.0,
-                    intakeInstructions = "With a full glass of water (Lock-Screen Test)",
+                    intakeInstructions = "Com um copo cheio de água (Teste na Tela de Bloqueio)",
                     startDateEpochDay = DateTimeUtils.todayEpochDay()
                 )
             ReminderNotificationHelper.showPersistentDoseNotification(
@@ -381,7 +381,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 repeatCount = 0,
                 prefs = prefs
             )
-            _backupMessage.value = "Persistent lock-screen notification sent! Tap Taken/Skip on the alert to dismiss."
+            _backupMessage.value = "Notificação persistente na tela de bloqueio enviada! Toque em Tomado/Pular no alerta para dispensar."
         }
     }
 

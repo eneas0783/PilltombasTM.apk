@@ -142,36 +142,36 @@ fun SettingsBackupScreen(
         ) {
             item {
                 Text(
-                    text = "Settings & Backup",
+                    text = "Configurações e Backup",
                     style = MaterialTheme.typography.displaySmall,
                     color = ChampagneGold
                 )
                 Text(
-                    text = "Local JSON data backup & lock-screen 5-minute alarm engine",
+                    text = "Backup local em JSON e motor de alarmes de 5 min na tela de bloqueio",
                     style = MaterialTheme.typography.bodyMedium,
                     color = WarmSilverText
                 )
             }
 
-            // Local-Only Privacy Banner
+            // Aviso de Privacidade 100% Local
             item {
                 LuxuryCard(borderColor = EmeraldTaken.copy(alpha = 0.45f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Filled.CloudOff,
-                            contentDescription = "Local storage only",
+                            contentDescription = "Somente armazenamento local",
                             tint = EmeraldTaken,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Local Device Storage Only",
+                                text = "Armazenamento 100% Local",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = EmeraldTaken
                             )
                             Text(
-                                text = "All medications, dosage histories, tasks, and diary entries stay strictly on your phone without cloud accounts.",
+                                text = "Todos os medicamentos, históricos de doses, tarefas e registros do diário permanecem apenas no seu aparelho, sem contas na nuvem.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = WarmSilverText
                             )
@@ -180,24 +180,24 @@ fun SettingsBackupScreen(
                 }
             }
 
-            // Export / Import JSON Backup
+            // Exportar / Importar Backup JSON
             item {
                 LuxuryCard {
                     Text(
-                        text = "JSON Backup & Restore",
+                        text = "Backup e Restauração (JSON)",
                         style = MaterialTheme.typography.titleMedium,
                         color = ChampagneGold
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Export your entire Pilltombas database to a portable JSON file or restore from a previous backup anytime.",
+                        text = "Exporte todo o seu banco de dados local para um arquivo JSON portátil ou restaure de um backup anterior quando quiser.",
                         style = MaterialTheme.typography.bodySmall,
                         color = WarmSilverText
                     )
                     preferences.lastBackupAtMillis?.let { ts ->
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Last backup: ${DateTimeUtils.formatMillis(ts, "MMM d, yyyy h:mm a")}",
+                            text = "Último backup: ${DateTimeUtils.formatMillis(ts, "d 'de' MMM 'de' yyyy, HH:mm")}",
                             style = MaterialTheme.typography.labelSmall,
                             color = ChampagneGold
                         )
@@ -224,7 +224,7 @@ fun SettingsBackupScreen(
                         ) {
                             Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Export Backup", fontWeight = FontWeight.Bold)
+                            Text("Exportar Backup", fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(
@@ -241,7 +241,7 @@ fun SettingsBackupScreen(
                         ) {
                             Icon(Icons.Filled.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Import Backup")
+                            Text("Importar Backup")
                         }
                     }
 
@@ -268,35 +268,35 @@ fun SettingsBackupScreen(
                 }
             }
 
-            // Persistent Lock-Screen Notifications & 5-Min Alarm Settings
+            // Notificações Persistentes na Tela de Bloqueio e Alarme a cada 5 Min
             item {
                 LuxuryCard {
                     Text(
-                        text = "Lock-Screen Alarms & Repeat",
+                        text = "Alarmes na Tela de Bloqueio e Repetição",
                         style = MaterialTheme.typography.titleMedium,
                         color = ChampagneGold
                     )
                     Spacer(Modifier.height(10.dp))
 
-                    // Permission diagnostics
+                    // Diagnóstico de permissões
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Notification Permission", style = MaterialTheme.typography.titleSmall, color = IvoryText)
+                            Text("Permissão de Notificações", style = MaterialTheme.typography.titleSmall, color = IvoryText)
                             Text(
-                                text = if (notificationsGranted) "Granted — alerts can appear on lock screen" else "Required for high-priority dose alerts",
+                                text = if (notificationsGranted) "Concedida — alertas podem aparecer na tela de bloqueio" else "Necessária para alertas prioritários de doses",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = WarmSilverText
                             )
                         }
                         if (notificationsGranted) {
-                            StatusPillChip("ACTIVE", EmeraldTaken, EmeraldContainer)
+                            StatusPillChip("ATIVO", EmeraldTaken, EmeraldContainer)
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             TextButton(onClick = { notificationPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                                Text("Grant", color = ImperialGold, fontWeight = FontWeight.Bold)
+                                Text("Permitir", color = ImperialGold, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -309,22 +309,22 @@ fun SettingsBackupScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Exact Alarm Timing", style = MaterialTheme.typography.titleSmall, color = IvoryText)
+                                Text("Alarmes com Horário Exato", style = MaterialTheme.typography.titleSmall, color = IvoryText)
                                 Text(
-                                    text = if (exactAlarmsAllowed) "Exact 5-minute triggers enabled" else "Allow exact alarms for precise 5-min repeats",
+                                    text = if (exactAlarmsAllowed) "Disparos exatos a cada 5 minutos ativados" else "Permita alarmes exatos para repetições precisas de 5 min",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = WarmSilverText
                                 )
                             }
                             if (exactAlarmsAllowed) {
-                                StatusPillChip("EXACT", EmeraldTaken, EmeraldContainer)
+                                StatusPillChip("EXATO", EmeraldTaken, EmeraldContainer)
                             } else {
                                 TextButton(onClick = {
                                     context.startActivity(
                                         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                                     )
                                 }) {
-                                    Text("Allow", color = AmberRefill, fontWeight = FontWeight.Bold)
+                                    Text("Permitir", color = AmberRefill, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -333,8 +333,8 @@ fun SettingsBackupScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = ObsidianOutlineSubtle)
 
                     SettingSwitchRow(
-                        title = "Persistent Lock-Screen Alert",
-                        subtitle = "Stays pinned on lock screen until Taken or Skipped",
+                        title = "Alerta Persistente na Tela de Bloqueio",
+                        subtitle = "Permanece fixado na tela de bloqueio até você marcar Tomado ou Pular",
                         checked = preferences.persistentLockScreenEnabled,
                         onCheckedChange = onSetPersistentLockScreen
                     )
@@ -342,8 +342,8 @@ fun SettingsBackupScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = ObsidianOutlineSubtle)
 
                     SettingSwitchRow(
-                        title = "Full-Screen Lock Overlay",
-                        subtitle = "Wake screen with gold Taken / Skip alarm view",
+                        title = "Sobreposição em Tela Cheia",
+                        subtitle = "Acorda a tela com o alarme dourado para marcar Tomado ou Pular",
                         checked = preferences.fullScreenAlarmEnabled,
                         onCheckedChange = onSetFullScreenAlarm
                     )
@@ -351,12 +351,12 @@ fun SettingsBackupScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = ObsidianOutlineSubtle)
 
                     Text(
-                        text = "Unhandled Alert Repeat Interval",
+                        text = "Intervalo de Repetição sem Resposta",
                         style = MaterialTheme.typography.titleSmall,
                         color = IvoryText
                     )
                     Text(
-                        text = "Re-triggers alarm automatically until you tap Taken or Skip",
+                        text = "Reativa o alarme automaticamente até você tocar em Tomado ou Pular",
                         style = MaterialTheme.typography.bodySmall,
                         color = WarmSilverText
                     )
@@ -365,7 +365,7 @@ fun SettingsBackupScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        listOf(5 to "5 min (Default)", 3 to "3 min", 10 to "10 min", 15 to "15 min", 0 to "Off").forEach { (mins, lbl) ->
+                        listOf(5 to "5 min (Padrão)", 3 to "3 min", 10 to "10 min", 15 to "15 min", 0 to "Desativado").forEach { (mins, lbl) ->
                             val sel = preferences.repeatIntervalMinutes == mins
                             FilterChip(
                                 selected = sel,
@@ -380,15 +380,15 @@ fun SettingsBackupScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = ObsidianOutlineSubtle)
 
                     SettingSwitchRow(
-                        title = "Alarm Sound",
-                        subtitle = "Play alarm tone when dose alerts trigger",
+                        title = "Som do Alarme",
+                        subtitle = "Tocar som de alarme quando um lembrete disparar",
                         checked = preferences.soundEnabled,
                         onCheckedChange = onSetSound
                     )
                     Spacer(Modifier.height(8.dp))
                     SettingSwitchRow(
-                        title = "Haptic Vibration",
-                        subtitle = "Vibrate on initial and repeating alerts",
+                        title = "Vibração",
+                        subtitle = "Vibrar nos alertas iniciais e nas repetições",
                         checked = preferences.vibrationEnabled,
                         onCheckedChange = onSetVibration
                     )
@@ -406,16 +406,16 @@ fun SettingsBackupScreen(
                     ) {
                         Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Send Test Lock-Screen Alert")
+                        Text("Enviar Alerta de Teste na Tela de Bloqueio")
                     }
                 }
             }
 
-            // Health Diary Units
+            // Unidades do Diário de Saúde
             item {
                 LuxuryCard {
                     Text(
-                        text = "Health Diary Measurement Units",
+                        text = "Unidades do Diário de Saúde",
                         style = MaterialTheme.typography.titleMedium,
                         color = ChampagneGold
                     )
@@ -425,7 +425,7 @@ fun SettingsBackupScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Weight Unit", style = MaterialTheme.typography.titleSmall, color = IvoryText)
+                        Text("Unidade de Peso", style = MaterialTheme.typography.titleSmall, color = IvoryText)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
                                 selected = !preferences.usePounds,
@@ -449,7 +449,7 @@ fun SettingsBackupScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Blood Sugar Unit", style = MaterialTheme.typography.titleSmall, color = IvoryText)
+                        Text("Unidade de Glicemia", style = MaterialTheme.typography.titleSmall, color = IvoryText)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
                                 selected = !preferences.useMmolL,
@@ -476,26 +476,26 @@ fun SettingsBackupScreen(
         AlertDialog(
             onDismissRequest = onDismissRestore,
             containerColor = ObsidianCardElevated,
-            title = { Text("Restore Backup?", color = ChampagneGold) },
+            title = { Text("Restaurar Backup?", color = ChampagneGold) },
             text = {
                 Text(
-                    text = "Backup from ${DateTimeUtils.formatMillis(pendingRestore.exportedAtMillis, "MMM d, yyyy h:mm a")} contains:\n" +
-                        "• ${pendingRestore.items.size} medication(s)/task(s)\n" +
-                        "• ${pendingRestore.doseEvents.size} dose log(s)\n" +
-                        "• ${pendingRestore.dosageChanges.size} dosage change record(s)\n" +
-                        "• ${pendingRestore.healthLogs.size} health diary entry(ies)\n\n" +
-                        "Restoring replaces current local device records.",
+                    text = "O backup de ${DateTimeUtils.formatMillis(pendingRestore.exportedAtMillis, "d 'de' MMM 'de' yyyy, HH:mm")} contém:\n" +
+                        "• ${pendingRestore.items.size} medicamento(s)/tarefa(s)\n" +
+                        "• ${pendingRestore.doseEvents.size} registro(s) de dose\n" +
+                        "• ${pendingRestore.dosageChanges.size} alteração(ões) de dosagem\n" +
+                        "• ${pendingRestore.healthLogs.size} registro(s) no diário de saúde\n\n" +
+                        "Restaurar substituirá os registros locais atuais do dispositivo.",
                     color = IvoryText
                 )
             },
             confirmButton = {
                 TextButton(onClick = onConfirmRestore) {
-                    Text("Restore Now", color = ImperialGold, fontWeight = FontWeight.Bold)
+                    Text("Restaurar Agora", color = ImperialGold, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismissRestore) {
-                    Text("Cancel", color = WarmSilverText)
+                    Text("Cancelar", color = WarmSilverText)
                 }
             }
         )

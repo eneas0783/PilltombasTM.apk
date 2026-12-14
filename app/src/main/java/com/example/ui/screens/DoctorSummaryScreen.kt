@@ -101,9 +101,9 @@ fun DoctorSummaryScreen(
                     it.write(md.toByteArray(Charsets.UTF_8))
                 }
             }.onSuccess {
-                exportFeedback = "Medical report saved successfully."
+                exportFeedback = "Relatório médico salvo com sucesso."
             }.onFailure {
-                exportFeedback = "Could not save file: ${it.localizedMessage}"
+                exportFeedback = "Não foi possível salvar o arquivo: ${it.localizedMessage}"
             }
         }
     }
@@ -121,7 +121,7 @@ fun DoctorSummaryScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Hero Banner
+            // Banner Principal
             item {
                 Box(
                     modifier = Modifier
@@ -131,7 +131,7 @@ fun DoctorSummaryScreen(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_hero_banner),
-                        contentDescription = "Doctor visit summary banner",
+                        contentDescription = "Banner do resumo médico",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -153,15 +153,15 @@ fun DoctorSummaryScreen(
                             .align(Alignment.CenterStart)
                             .padding(20.dp)
                     ) {
-                        StatusPillChip("CLINICAL BRIEF", ChampagneGold, MutedGoldTint)
+                        StatusPillChip("RESUMO CLÍNICO", ChampagneGold, MutedGoldTint)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Doctor Summary",
+                            text = "Resumo Médico",
                             style = MaterialTheme.typography.displaySmall,
                             color = IvoryText
                         )
                         Text(
-                            text = "Exportable adherence & vitals report",
+                            text = "Relatório exportável de adesão e sinais vitais",
                             style = MaterialTheme.typography.bodySmall,
                             color = WarmSilverText
                         )
@@ -169,7 +169,7 @@ fun DoctorSummaryScreen(
                 }
             }
 
-            // Firebase-required Notice
+            // Aviso sobre Firebase AI Logic
             item {
                 LuxuryCard(
                     borderColor = AmberRefill.copy(alpha = 0.55f),
@@ -178,20 +178,20 @@ fun DoctorSummaryScreen(
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(
                             imageVector = Icons.Filled.Info,
-                            contentDescription = "Notice",
+                            contentDescription = "Aviso",
                             tint = AmberRefill,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Preview Mode (Firebase AI Disabled)",
+                                text = "Modo Prévia (IA do Firebase Desativada)",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = ChampagneGold
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Live Gemini AI narrative synthesis requires Firebase AI Logic. Reports currently generate structured clinical previews directly from your local Room records.",
+                                text = "A síntese ao vivo com Gemini AI requer o Firebase AI Logic. Por enquanto, os relatórios compilam prévias clínicas estruturadas em português diretamente dos seus registros locais.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = WarmSilverText
                             )
@@ -200,17 +200,17 @@ fun DoctorSummaryScreen(
                 }
             }
 
-            // Window selector + Generate button
+            // Seletor de Período + Botão Gerar
             item {
                 LuxuryCard {
                     Text(
-                        text = "Report Timeframe",
+                        text = "Período do Relatório",
                         style = MaterialTheme.typography.titleSmall,
                         color = ChampagneGold
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(7 to "7 Days", 30 to "30 Days", 90 to "90 Days").forEach { (days, label) ->
+                        listOf(7 to "7 Dias", 30 to "30 Dias", 90 to "90 Dias").forEach { (days, label) ->
                             val sel = selectedWindow == days
                             FilterChip(
                                 selected = sel,
@@ -242,11 +242,11 @@ fun DoctorSummaryScreen(
                                 strokeWidth = 2.dp
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("Compiling Report...", fontWeight = FontWeight.Bold)
+                            Text("Compilando Relatório...", fontWeight = FontWeight.Bold)
                         } else {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Generate Doctor Visit Report", fontWeight = FontWeight.Bold)
+                            Text("Gerar Resumo Médico", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -257,13 +257,13 @@ fun DoctorSummaryScreen(
                     item {
                         LuxuryCard {
                             Text(
-                                text = "Ready to Prepare Your Visit Summary",
+                                text = "Pronto para Preparar Seu Resumo",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = IvoryText
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Tap Generate above to compile medication adherence percentages, skipped dose patterns, dosage increases/decreases, blood pressure/glucose trends, and symptom logs into a shareable clinical brief.",
+                                text = "Toque em Gerar acima para compilar percentuais de adesão aos medicamentos, doses puladas, alterações de dosagem, tendências de pressão/glicemia e sintomas em um resumo clínico compartilhável.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = WarmSilverText
                             )
@@ -295,9 +295,9 @@ fun DoctorSummaryScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                StatusPillChip("SAMPLE LOCAL REPORT", AmberRefill, AmberContainer)
+                                StatusPillChip("RELATÓRIO LOCAL", AmberRefill, AmberContainer)
                                 Text(
-                                    text = DateTimeUtils.formatMillis(report.generatedAtMillis, "MMM d, h:mm a"),
+                                    text = DateTimeUtils.formatMillis(report.generatedAtMillis, "d 'de' MMM, HH:mm"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = WarmSilverText
                                 )
@@ -310,9 +310,9 @@ fun DoctorSummaryScreen(
                             )
                             Spacer(Modifier.height(10.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                StatusPillChip("${report.adherencePercent}% Adherence", ChampagneGold, MutedGoldTint)
-                                StatusPillChip("${report.totalTaken} Taken", EmeraldTaken, EmeraldContainer)
-                                StatusPillChip("${report.totalSkipped} Skipped", CrimsonSkip, CrimsonContainer)
+                                StatusPillChip("${report.adherencePercent}% Adesão", ChampagneGold, MutedGoldTint)
+                                StatusPillChip("${report.totalTaken} Tomadas", EmeraldTaken, EmeraldContainer)
+                                StatusPillChip("${report.totalSkipped} Puladas", CrimsonSkip, CrimsonContainer)
                             }
                             Spacer(Modifier.height(12.dp))
                             Text(
@@ -329,10 +329,10 @@ fun DoctorSummaryScreen(
                                     onClick = {
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, "Pilltombas Doctor Visit Summary")
+                                            putExtra(Intent.EXTRA_SUBJECT, "Resumo Médico - Pilltombas - Tasks and Meds")
                                             putExtra(Intent.EXTRA_TEXT, report.markdownExport)
                                         }
-                                        context.startActivity(Intent.createChooser(shareIntent, "Share Medical Report"))
+                                        context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Relatório Médico"))
                                     },
                                     modifier = Modifier.weight(1f),
                                     border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.6f)),
@@ -340,13 +340,13 @@ fun DoctorSummaryScreen(
                                 ) {
                                     Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Share")
+                                    Text("Compartilhar")
                                 }
 
                                 OutlinedButton(
                                     onClick = {
                                         val stamp = DateTimeUtils.formatMillis(System.currentTimeMillis(), "yyyyMMdd")
-                                        saveMarkdownLauncher.launch("pilltombas_doctor_report_$stamp.md")
+                                        saveMarkdownLauncher.launch("pilltombas_relatorio_medico_$stamp.md")
                                     },
                                     modifier = Modifier.weight(1f),
                                     border = BorderStroke(1.dp, ObsidianOutline),
@@ -354,18 +354,18 @@ fun DoctorSummaryScreen(
                                 ) {
                                     Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Save")
+                                    Text("Salvar")
                                 }
 
                                 OutlinedButton(
                                     onClick = {
                                         clipboard.setText(AnnotatedString(report.markdownExport))
-                                        exportFeedback = "Report copied to clipboard."
+                                        exportFeedback = "Relatório copiado para a área de transferência."
                                     },
                                     border = BorderStroke(1.dp, ObsidianOutline),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = WarmSilverText)
                                 ) {
-                                    Icon(Icons.Filled.ContentCopy, contentDescription = "Copy report", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.ContentCopy, contentDescription = "Copiar relatório", modifier = Modifier.size(16.dp))
                                 }
                             }
                             if (exportFeedback != null) {

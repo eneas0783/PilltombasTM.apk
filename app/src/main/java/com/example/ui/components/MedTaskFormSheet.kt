@@ -119,7 +119,7 @@ fun MedTaskFormSheet(
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var unit by remember {
         mutableStateOf(
-            existing?.unit ?: if ((existing?.kind ?: initialKind) == ItemKind.TASK) "task" else "pill"
+            existing?.unit ?: if ((existing?.kind ?: initialKind) == ItemKind.TASK) "tarefa" else "comprimidos"
         )
     }
     var intakeInstructions by remember { mutableStateOf(existing?.intakeInstructions ?: "") }
@@ -162,7 +162,7 @@ fun MedTaskFormSheet(
                     )
                 }
             } else {
-                add(EditableSlot(minuteOfDay = 8 * 60, dosageText = "1", label = "Morning"))
+                add(EditableSlot(minuteOfDay = 8 * 60, dosageText = "1", label = "Manhã"))
             }
         }
     }
@@ -172,17 +172,17 @@ fun MedTaskFormSheet(
     var showExpiryDatePicker by remember { mutableStateOf(false) }
 
     val unitPresets = if (kind == ItemKind.MEDICATION) {
-        listOf("pill", "capsule", "mL", "mg", "g", "drops", "injections", "puff")
+        listOf("comprimidos", "cápsulas", "mL", "g", "mg", "gotas", "injeções", "jatos")
     } else {
-        listOf("task", "min", "glasses", "steps", "checks")
+        listOf("tarefa", "min", "copos", "passos", "medições")
     }
 
     val instructionPresets = listOf(
-        "With meals",
-        "With water",
-        "Before bed",
-        "Empty stomach",
-        "Morning routine"
+        "Com as refeições",
+        "Com água",
+        "Antes de dormir",
+        "Em jejum",
+        "Rotina da manhã"
     )
 
     ModalBottomSheet(
@@ -206,16 +206,16 @@ fun MedTaskFormSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (existing == null) "New Entry" else "Edit ${existing.name}",
+                    text = if (existing == null) "Novo Cadastro" else "Editar ${existing.name}",
                     style = MaterialTheme.typography.headlineMedium,
                     color = ChampagneGold
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = WarmSilverText)
+                    Icon(Icons.Filled.Close, contentDescription = "Fechar", tint = WarmSilverText)
                 }
             }
 
-            // Kind switcher
+            // Seletor de tipo
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -227,11 +227,11 @@ fun MedTaskFormSheet(
                         onClick = {
                             kind = option
                             if (existing == null) {
-                                unit = if (option == ItemKind.TASK) "task" else "pill"
+                                unit = if (option == ItemKind.TASK) "tarefa" else "comprimidos"
                             }
                         },
                         label = {
-                            Text(if (option == ItemKind.MEDICATION) "Medication" else "Custom Task")
+                            Text(if (option == ItemKind.MEDICATION) "Medicamento" else "Tarefa Personalizada")
                         },
                         modifier = Modifier.weight(1f),
                         colors = FilterChipDefaults.filterChipColors(
@@ -250,15 +250,15 @@ fun MedTaskFormSheet(
                 }
             }
 
-            // Manual Name (No predefined drug database)
+            // Nome manual (sem banco pré-definido)
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it; errorText = null },
                 label = {
-                    Text(if (kind == ItemKind.MEDICATION) "Medication Name (custom entry)" else "Task Name")
+                    Text(if (kind == ItemKind.MEDICATION) "Nome do Medicamento (entrada manual)" else "Nome da Tarefa")
                 },
                 placeholder = {
-                    Text(if (kind == ItemKind.MEDICATION) "e.g. Magnesium Glycinate" else "e.g. Evening Blood Pressure Check")
+                    Text(if (kind == ItemKind.MEDICATION) "ex.: Glicinato de Magnésio" else "ex.: Medir pressão arterial à noite")
                 },
                 singleLine = true,
                 modifier = Modifier
@@ -267,10 +267,10 @@ fun MedTaskFormSheet(
                 colors = goldFieldColors()
             )
 
-            // Custom Units
+            // Unidades personalizadas
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Dosage / Tracking Unit",
+                    text = "Unidade de Dosagem / Controle",
                     style = MaterialTheme.typography.titleSmall,
                     color = ChampagneGold
                 )
@@ -292,17 +292,17 @@ fun MedTaskFormSheet(
                 OutlinedTextField(
                     value = unit,
                     onValueChange = { unit = it },
-                    label = { Text("Custom Unit") },
+                    label = { Text("Unidade Personalizada") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = goldFieldColors()
                 )
             }
 
-            // Intake Instructions
+            // Instruções de Uso
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Intake Instructions",
+                    text = "Instruções de Uso",
                     style = MaterialTheme.typography.titleSmall,
                     color = ChampagneGold
                 )
@@ -324,28 +324,28 @@ fun MedTaskFormSheet(
                 OutlinedTextField(
                     value = intakeInstructions,
                     onValueChange = { intakeInstructions = it },
-                    label = { Text("How & when to take / complete") },
-                    placeholder = { Text("e.g. Take with food and a full glass of water") },
+                    label = { Text("Como e quando tomar / realizar") },
+                    placeholder = { Text("ex.: Tomar com alimentos e um copo cheio de água") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = goldFieldColors()
                 )
             }
 
-            // Multiple Dosage Time Slots
+            // Múltiplos Horários e Dosagens (Vezes por dia)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (scheduleType == ScheduleType.INTERVAL_HOURS) "Starting Dose & Time" else "Dosage Times & Amounts",
+                            text = if (scheduleType == ScheduleType.INTERVAL_HOURS) "Dose e Horário Inicial" else "Vezes por dia • Horários e Doses",
                             style = MaterialTheme.typography.titleSmall,
                             color = ChampagneGold
                         )
                         Text(
-                            text = "Set custom dosage per time slot",
+                            text = "Defina a quantidade para cada horário",
                             style = MaterialTheme.typography.bodySmall,
                             color = MutedAshText
                         )
@@ -361,7 +361,7 @@ fun MedTaskFormSheet(
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Add Slot")
+                            Text("Horário")
                         }
                     }
                 }
@@ -389,7 +389,7 @@ fun MedTaskFormSheet(
                                 onValueChange = { txt ->
                                     slots[index] = slot.copy(dosageText = txt)
                                 },
-                                label = { Text("Amt ($unit)") },
+                                label = { Text("Qtd ($unit)") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
@@ -400,7 +400,7 @@ fun MedTaskFormSheet(
                                 IconButton(onClick = { slots.removeAt(index) }) {
                                     Icon(
                                         Icons.Filled.DeleteOutline,
-                                        contentDescription = "Remove slot",
+                                        contentDescription = "Remover horário",
                                         tint = CrimsonSkip
                                     )
                                 }
@@ -410,10 +410,10 @@ fun MedTaskFormSheet(
                 }
             }
 
-            // Schedule Frequency
+            // Frequência
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Schedule Frequency",
+                    text = "Frequência do Esquema",
                     style = MaterialTheme.typography.titleSmall,
                     color = ChampagneGold
                 )
@@ -422,10 +422,10 @@ fun MedTaskFormSheet(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     val freqOptions = listOf(
-                        ScheduleType.DAILY to "Daily",
-                        ScheduleType.SPECIFIC_DAYS to "Specific Days",
-                        ScheduleType.INTERVAL_DAYS to "Every X Days",
-                        ScheduleType.INTERVAL_HOURS to "Every X Hours"
+                        ScheduleType.DAILY to "Todo dia",
+                        ScheduleType.SPECIFIC_DAYS to "Dias da semana",
+                        ScheduleType.INTERVAL_DAYS to "A cada X dias",
+                        ScheduleType.INTERVAL_HOURS to "A cada X horas"
                     )
                     freqOptions.forEach { (type, label) ->
                         val sel = scheduleType == type
@@ -452,7 +452,7 @@ fun MedTaskFormSheet(
                                     val next = daysMask xor (1 shl dow)
                                     if (next != 0) daysMask = next
                                 },
-                                label = { Text(DateTimeUtils.dayShortName(dow).take(2)) },
+                                label = { Text(DateTimeUtils.dayShortName(dow).take(3)) },
                                 colors = goldChipColors(),
                                 border = goldChipBorder(active)
                             )
@@ -464,8 +464,8 @@ fun MedTaskFormSheet(
                         onValueChange = { intervalText = it.filter { ch -> ch.isDigit() } },
                         label = {
                             Text(
-                                if (scheduleType == ScheduleType.INTERVAL_DAYS) "Repeat every X days"
-                                else "Repeat every X hours"
+                                if (scheduleType == ScheduleType.INTERVAL_DAYS) "Repetir a cada X dias"
+                                else "Repetir a cada X horas"
                             )
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -476,18 +476,18 @@ fun MedTaskFormSheet(
                 }
             }
 
-            // Duration
+            // Duração
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Treatment Duration",
+                    text = "Duração do Tratamento",
                     style = MaterialTheme.typography.titleSmall,
                     color = ChampagneGold
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        DurationType.ONGOING to "Ongoing",
-                        DurationType.FOR_X_DAYS to "For X Days",
-                        DurationType.UNTIL_DATE to "Until Date"
+                        DurationType.ONGOING to "Contínuo",
+                        DurationType.FOR_X_DAYS to "Por X dias",
+                        DurationType.UNTIL_DATE to "Até a data"
                     ).forEach { (type, label) ->
                         val sel = durationType == type
                         FilterChip(
@@ -504,7 +504,7 @@ fun MedTaskFormSheet(
                     OutlinedTextField(
                         value = durationDaysText,
                         onValueChange = { durationDaysText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Number of days") },
+                        label = { Text("Quantidade de dias") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -520,14 +520,14 @@ fun MedTaskFormSheet(
                         Icon(Icons.Filled.CalendarMonth, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            endDateEpochDay?.let { "End Date: ${DateTimeUtils.formatEpochDay(it, "MMM d, yyyy")}" }
-                                ?: "Pick End Date"
+                            endDateEpochDay?.let { "Data Final: ${DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy")}" }
+                                ?: "Escolher Data Final"
                         )
                     }
                 }
             }
 
-            // Stock & Refill Alerts for Medications
+            // Estoque e Alertas de Reposição
             if (kind == ItemKind.MEDICATION) {
                 LuxuryCard(containerColor = ObsidianCardElevated) {
                     Row(
@@ -537,12 +537,12 @@ fun MedTaskFormSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Stock & Refill Alerts",
+                                text = "Estoque e Alertas de Reposição",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = ChampagneGold
                             )
                             Text(
-                                text = "Automatically deduct doses & alert at low stock",
+                                text = "Desconta doses automaticamente e alerta quando estiver acabando",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = WarmSilverText
                             )
@@ -566,7 +566,7 @@ fun MedTaskFormSheet(
                             OutlinedTextField(
                                 value = stockCountText,
                                 onValueChange = { stockCountText = it },
-                                label = { Text("Current Stock ($unit)") },
+                                label = { Text("Estoque Atual ($unit)") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
@@ -575,7 +575,7 @@ fun MedTaskFormSheet(
                             OutlinedTextField(
                                 value = refillThresholdText,
                                 onValueChange = { refillThresholdText = it },
-                                label = { Text("Alert when ≤") },
+                                label = { Text("Alertar quando ≤") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
@@ -597,13 +597,13 @@ fun MedTaskFormSheet(
                                 Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    expiryDateEpochDay?.let { "Expires: ${DateTimeUtils.formatEpochDay(it, "MMM d, yyyy")}" }
-                                        ?: "Optional Expiry Date"
+                                    expiryDateEpochDay?.let { "Validade: ${DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy")}" }
+                                        ?: "Data de Validade (opcional)"
                                 )
                             }
                             if (expiryDateEpochDay != null) {
                                 TextButton(onClick = { expiryDateEpochDay = null }) {
-                                    Text("Clear", color = CrimsonSkip)
+                                    Text("Limpar", color = CrimsonSkip)
                                 }
                             }
                         }
@@ -615,8 +615,8 @@ fun MedTaskFormSheet(
                 OutlinedTextField(
                     value = dosageChangeReason,
                     onValueChange = { dosageChangeReason = it },
-                    label = { Text("Dosage / Schedule Change Note (for history log)") },
-                    placeholder = { Text("e.g. Doctor increased evening dose") },
+                    label = { Text("Motivo da Alteração de Dose/Esquema (histórico)") },
+                    placeholder = { Text("ex.: Médico aumentou a dose da noite") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = goldFieldColors()
                 )
@@ -625,7 +625,7 @@ fun MedTaskFormSheet(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                label = { Text("Additional Notes (optional)") },
+                label = { Text("Observações Adicionais (opcional)") },
                 modifier = Modifier.fillMaxWidth(),
                 colors = goldFieldColors()
             )
@@ -642,14 +642,14 @@ fun MedTaskFormSheet(
                 onClick = {
                     val trimmedName = name.trim()
                     if (trimmedName.isEmpty()) {
-                        errorText = "Please enter a name."
+                        errorText = "Por favor, informe um nome."
                         return@Button
                     }
                     val parsedSlots = (if (scheduleType == ScheduleType.INTERVAL_HOURS) slots.take(1) else slots)
                         .map {
                             SlotInput(
                                 minuteOfDay = it.minuteOfDay,
-                                dosageAmount = it.dosageText.toDoubleOrNull()?.coerceAtLeast(0.01) ?: 1.0,
+                                dosageAmount = it.dosageText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.01) ?: 1.0,
                                 slotLabel = it.label
                             )
                         }
@@ -666,7 +666,7 @@ fun MedTaskFormSheet(
                         existing?.id,
                         trimmedName,
                         kind,
-                        unit.trim().ifEmpty { "pill" },
+                        unit.trim().ifEmpty { if (kind == ItemKind.TASK) "tarefa" else "comprimidos" },
                         primaryDose,
                         intakeInstructions,
                         notes,
@@ -678,8 +678,8 @@ fun MedTaskFormSheet(
                         startEpochDay,
                         resolvedEnd,
                         trackStock,
-                        stockCountText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
-                        refillThresholdText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 5.0,
+                        stockCountText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
+                        refillThresholdText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 5.0,
                         expiryDateEpochDay,
                         parsedSlots,
                         dosageChangeReason
@@ -696,7 +696,7 @@ fun MedTaskFormSheet(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
-                    text = if (existing == null) "Save Schedule" else "Save Changes",
+                    text = if (existing == null) "Salvar Esquema" else "Salvar Alterações",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -704,18 +704,17 @@ fun MedTaskFormSheet(
         }
     }
 
-    // Time Picker Dialog
     if (timePickerSlotIndex in slots.indices) {
         val currentMin = slots[timePickerSlotIndex].minuteOfDay
         val pickerState = rememberTimePickerState(
             initialHour = currentMin / 60,
             initialMinute = currentMin % 60,
-            is24Hour = false
+            is24Hour = true
         )
         AlertDialog(
             onDismissRequest = { timePickerSlotIndex = -1 },
             containerColor = ObsidianCard,
-            title = { Text("Select Reminder Time", color = ChampagneGold) },
+            title = { Text("Selecionar Horário do Lembrete", color = ChampagneGold) },
             text = { TimePicker(state = pickerState) },
             confirmButton = {
                 TextButton(
@@ -725,12 +724,12 @@ fun MedTaskFormSheet(
                         timePickerSlotIndex = -1
                     }
                 ) {
-                    Text("Apply", color = ImperialGold, fontWeight = FontWeight.Bold)
+                    Text("Aplicar", color = ImperialGold, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { timePickerSlotIndex = -1 }) {
-                    Text("Cancel", color = WarmSilverText)
+                    Text("Cancelar", color = WarmSilverText)
                 }
             }
         )
@@ -749,12 +748,12 @@ fun MedTaskFormSheet(
                     }
                     showEndDatePicker = false
                 }) {
-                    Text("Select", color = ImperialGold)
+                    Text("Selecionar", color = ImperialGold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEndDatePicker = false }) {
-                    Text("Cancel", color = WarmSilverText)
+                    Text("Cancelar", color = WarmSilverText)
                 }
             }
         ) {
@@ -775,12 +774,12 @@ fun MedTaskFormSheet(
                     }
                     showExpiryDatePicker = false
                 }) {
-                    Text("Select", color = ImperialGold)
+                    Text("Selecionar", color = ImperialGold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showExpiryDatePicker = false }) {
-                    Text("Cancel", color = WarmSilverText)
+                    Text("Cancelar", color = WarmSilverText)
                 }
             }
         ) {

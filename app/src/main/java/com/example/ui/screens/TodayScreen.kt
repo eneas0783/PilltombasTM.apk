@@ -115,12 +115,12 @@ fun TodayScreen(
                 ) {
                     Column {
                         Text(
-                            text = if (selectedEpochDay == today) "Today" else DateTimeUtils.formatEpochDay(selectedEpochDay, "EEEE"),
+                            text = if (selectedEpochDay == today) "Hoje" else DateTimeUtils.formatEpochDay(selectedEpochDay, "EEEE").replaceFirstChar { it.uppercase() },
                             style = MaterialTheme.typography.displaySmall,
                             color = ChampagneGold
                         )
                         Text(
-                            text = DateTimeUtils.formatEpochDay(selectedEpochDay, "MMMM d, yyyy"),
+                            text = DateTimeUtils.formatEpochDay(selectedEpochDay, "d 'de' MMMM 'de' yyyy"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = WarmSilverText
                         )
@@ -129,7 +129,7 @@ fun TodayScreen(
                 }
             }
 
-            // 7-day strip
+            // Faixa de 7 dias
             item {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -154,7 +154,7 @@ fun TodayScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = if (isToday) "TODAY" else DateTimeUtils.formatEpochDay(day, "EEE").uppercase(),
+                                    text = if (isToday) "HOJE" else DateTimeUtils.formatEpochDay(day, "EEE").replace(".", "").uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isSelected) ChampagneGold else MutedAshText
                                 )
@@ -171,7 +171,7 @@ fun TodayScreen(
                 }
             }
 
-            // Hero Adherence Card
+            // Cartão de Adesão Diária
             item {
                 LuxuryCard(borderColor = ImperialGold.copy(alpha = 0.45f)) {
                     Row(
@@ -181,16 +181,16 @@ fun TodayScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Daily Adherence",
+                                text = "Adesão Diária",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = IvoryText
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 text = when {
-                                    totalCount == 0 -> "No doses or tasks scheduled for this date."
-                                    pendingCount == 0 && takenCount == totalCount -> "All scheduled items completed."
-                                    else -> "$pendingCount pending · $takenCount taken · $skippedCount skipped"
+                                    totalCount == 0 -> "Nenhuma dose ou tarefa agendada para esta data."
+                                    pendingCount == 0 && takenCount == totalCount -> "Todos os itens agendados foram concluídos."
+                                    else -> "$pendingCount pendente(s) · $takenCount tomado(s) · $skippedCount pulado(s)"
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = WarmSilverText
@@ -198,13 +198,13 @@ fun TodayScreen(
                             Spacer(Modifier.height(10.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StatusPillChip(
-                                    text = "TAKEN: $takenCount",
+                                    text = "TOMADOS: $takenCount",
                                     textColor = EmeraldTaken,
                                     containerColor = EmeraldContainer
                                 )
                                 if (skippedCount > 0) {
                                     StatusPillChip(
-                                        text = "SKIPPED: $skippedCount",
+                                        text = "PULADOS: $skippedCount",
                                         textColor = CrimsonSkip,
                                         containerColor = CrimsonContainer
                                     )
@@ -221,7 +221,7 @@ fun TodayScreen(
                 }
             }
 
-            // Refill / Expiry Alert Strip
+            // Faixa de Alerta de Reposição / Validade
             item {
                 AnimatedVisibility(visible = alertItems.isNotEmpty()) {
                     LuxuryCard(
@@ -240,13 +240,13 @@ fun TodayScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.WarningAmber,
-                                    contentDescription = "Refill alert",
+                                    contentDescription = "Alerta de reposição",
                                     tint = AmberRefill
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = "${alertItems.size} Refill / Expiry Alert(s)",
+                                        text = "${alertItems.size} Alerta(s) de Reposição / Validade",
                                         style = MaterialTheme.typography.titleSmall,
                                         color = AmberRefill
                                     )
@@ -260,7 +260,7 @@ fun TodayScreen(
                                 }
                             }
                             Text(
-                                text = "View",
+                                text = "Ver",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = ChampagneGold
                             )
@@ -269,13 +269,13 @@ fun TodayScreen(
                 }
             }
 
-            // Timeline List or Empty State
+            // Linha do Tempo ou Estado Vazio
             if (timeline.isEmpty()) {
                 item {
                     EmptyStatePanel(
-                        title = "Your Daily Regimen Is Clear",
-                        subtitle = "Add your custom medications, flexible dosages, or daily health tasks to start tracking adherence.",
-                        ctaLabel = "+ Add Medication or Task",
+                        title = "Sua Rotina Diária Está Livre",
+                        subtitle = "Adicione seus medicamentos personalizados, dosagens flexíveis ou tarefas diárias de saúde para acompanhar sua adesão.",
+                        ctaLabel = "+ Adicionar Remédio ou Tarefa",
                         ctaTestTag = "empty_today_add_button",
                         onCtaClick = onOpenNewForm
                     )
@@ -283,7 +283,7 @@ fun TodayScreen(
             } else {
                 item {
                     Text(
-                        text = "Scheduled Timeline",
+                        text = "Linha do Tempo de Hoje",
                         style = MaterialTheme.typography.titleMedium,
                         color = ChampagneGold,
                         modifier = Modifier.padding(top = 4.dp)
@@ -312,7 +312,7 @@ fun TodayScreen(
             containerColor = ImperialGold,
             contentColor = PureBlack
         ) {
-            Icon(Icons.Filled.Add, contentDescription = "Add medication or task")
+            Icon(Icons.Filled.Add, contentDescription = "Adicionar medicamento ou tarefa")
         }
     }
 }
@@ -359,18 +359,22 @@ private fun TimelineDoseCard(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = if (item.kind == ItemKind.MEDICATION) "MED" else "TASK",
+                    text = if (item.kind == ItemKind.MEDICATION) "REMÉDIO" else "TAREFA",
                     style = MaterialTheme.typography.labelSmall,
                     color = MutedAshText
                 )
             }
 
             if (instance.isTaken) {
-                StatusPillChip("TAKEN", EmeraldTaken, EmeraldContainer)
+                StatusPillChip(
+                    if (item.kind == ItemKind.MEDICATION) "TOMADO" else "CONCLUÍDO",
+                    EmeraldTaken,
+                    EmeraldContainer
+                )
             } else if (instance.isSkipped) {
-                StatusPillChip("SKIPPED", CrimsonSkip, CrimsonContainer)
+                StatusPillChip("PULADO", CrimsonSkip, CrimsonContainer)
             } else {
-                StatusPillChip("DUE", ChampagneGold, MutedGoldTint)
+                StatusPillChip("PENDENTE", ChampagneGold, MutedGoldTint)
             }
         }
 
@@ -414,7 +418,7 @@ private fun TimelineDoseCard(
                     Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (item.kind == ItemKind.MEDICATION) "Taken" else "Complete",
+                        text = if (item.kind == ItemKind.MEDICATION) "Tomado" else "Concluído",
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -431,7 +435,7 @@ private fun TimelineDoseCard(
                 ) {
                     Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Skip")
+                    Text("Pular")
                 }
             }
         } else {
@@ -442,7 +446,7 @@ private fun TimelineDoseCard(
             ) {
                 Text(
                     text = instance.event?.let {
-                        "Logged at ${DateTimeUtils.formatMillis(it.actionTimeMillis, "h:mm a")}"
+                        "Registrado às ${DateTimeUtils.formatMillis(it.actionTimeMillis, "HH:mm")}"
                     } ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = WarmSilverText
@@ -453,7 +457,7 @@ private fun TimelineDoseCard(
                 ) {
                     Icon(Icons.Filled.Undo, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Undo", color = ChampagneGold)
+                    Text("Desfazer", color = ChampagneGold)
                 }
             }
         }

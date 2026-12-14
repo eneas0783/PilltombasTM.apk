@@ -7,12 +7,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Pure Calendar-based date/time utilities compatible with minSdk 24 without core library desugaring.
- * Uses local calendar day indices (epochDay) anchored to UTC-style midnight arithmetic on local Y/M/D.
+ * Utilitários de data/hora baseados em Calendar, compatíveis com minSdk 24.
  */
 object DateTimeUtils {
 
     private const val MILLIS_PER_DAY = 86_400_000L
+    private val LOCALE_PT_BR = Locale("pt", "BR")
 
     fun todayEpochDay(): Long = millisToEpochDay(System.currentTimeMillis())
 
@@ -64,7 +64,7 @@ object DateTimeUtils {
     }
 
     /**
-     * Returns 0 = Monday .. 6 = Sunday to match our daysOfWeekMask bit layout.
+     * Retorna 0 = Segunda .. 6 = Domingo para combinar com a máscara de dias da semana.
      */
     fun dayOfWeekIndex(epochDay: Long): Int {
         val cal = Calendar.getInstance().apply {
@@ -82,44 +82,46 @@ object DateTimeUtils {
         }
     }
 
-    fun formatEpochDay(epochDay: Long, pattern: String = "EEE, MMM d"): String {
-        val sdf = SimpleDateFormat(pattern, Locale.getDefault())
+    fun formatEpochDay(epochDay: Long, pattern: String = "EEE, d 'de' MMM"): String {
+        val sdf = SimpleDateFormat(pattern, LOCALE_PT_BR)
         return sdf.format(Date(epochDayToStartMillis(epochDay)))
     }
 
-    fun formatMillis(millis: Long, pattern: String = "MMM d, h:mm a"): String {
-        val sdf = SimpleDateFormat(pattern, Locale.getDefault())
+    fun formatMillis(millis: Long, pattern: String = "d 'de' MMM, HH:mm"): String {
+        val sdf = SimpleDateFormat(pattern, LOCALE_PT_BR)
         return sdf.format(Date(millis))
     }
 
     fun formatMinuteOfDay(minuteOfDay: Int): String {
         val h24 = (minuteOfDay / 60).coerceIn(0, 23)
         val m = (minuteOfDay % 60).coerceIn(0, 59)
-        val amPm = if (h24 < 12) "AM" else "PM"
-        val h12 = when {
-            h24 == 0 -> 12
-            h24 > 12 -> h24 - 12
-            else -> h24
-        }
-        return String.format(Locale.getDefault(), "%d:%02d %s", h12, m, amPm)
+        return String.format(LOCALE_PT_BR, "%02d:%02d", h24, m)
     }
 
     fun formatDosage(amount: Double): String {
         return if (amount % 1.0 == 0.0) {
             amount.roundToInt().toString()
         } else {
-            String.format(Locale.US, "%.2f", amount).trimEnd('0').trimEnd('.')
+            String.format(LOCALE_PT_BR, "%.2f", amount).trimEnd('0').trimEnd(',')
         }
     }
 
     fun dayShortName(index: Int): String = when (index) {
-        0 -> "Mon"
-        1 -> "Tue"
-        2 -> "Wed"
-        3 -> "Thu"
-        4 -> "Fri"
-        5 -> "Sat"
-        6 -> "Sun"
+        0 -> "Seg"
+        1 -> "Ter"
+        2 -> "Qua"
+        3 -> "Qui"
+        4 -> "Sex"
+        5 -> "Sáb"
+        6 -> "Dom"
         else -> ""
+    }
+
+    fun translateChangeDirection(direction: String): String = when (direction) {
+        "INITIAL" -> "INICIAL"
+        "INCREASED" -> "AUMENTO"
+        "DECREASED" -> "REDUÇÃO"
+        "ADJUSTED" -> "AJUSTE"
+        else -> direction
     }
 }

@@ -31,10 +31,10 @@ object ReminderNotificationHelper {
 
         val doseChannel = NotificationChannel(
             CHANNEL_DOSE_ALARMS,
-            "Persistent Dose & Task Alarms",
+            "Alarmes Persistentes de Doses e Tarefas",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "High-priority lock screen medication and task alerts that repeat until Taken or Skipped."
+            description = "Alertas prioritários na tela de bloqueio que repetem a cada 5 minutos até serem marcados como Tomado ou Pular."
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 350, 180, 350)
@@ -50,10 +50,10 @@ object ReminderNotificationHelper {
 
         val refillChannel = NotificationChannel(
             CHANNEL_REFILL_ALERTS,
-            "Stock & Expiry Refill Alerts",
+            "Alertas de Estoque e Validade",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Alerts when medication stock drops to your refill threshold or approaches expiry."
+            description = "Avisos quando o estoque atingir o limite de reposição ou estiver perto do vencimento."
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
 
@@ -81,16 +81,16 @@ object ReminderNotificationHelper {
         val doseText = if (item.kind == ItemKind.MEDICATION) {
             "${DateTimeUtils.formatDosage(dosageAmount)} ${item.unit}"
         } else {
-            "Daily Task"
+            "Tarefa Diária"
         }
         val timeText = DateTimeUtils.formatMinuteOfDay(minuteOfDay)
         val instructions = item.intakeInstructions.ifBlank {
-            if (item.kind == ItemKind.MEDICATION) "Scheduled medication dose" else "Scheduled health task"
+            if (item.kind == ItemKind.MEDICATION) "Dose agendada de medicamento" else "Tarefa de saúde agendada"
         }
         val repeatBadge = if (repeatCount > 0 && prefs.repeatIntervalMinutes > 0) {
-            " • Reminder #${repeatCount + 1} (repeats every ${prefs.repeatIntervalMinutes}m)"
+            " • Lembrete #${repeatCount + 1} (repete a cada ${prefs.repeatIntervalMinutes} min)"
         } else if (prefs.repeatIntervalMinutes > 0) {
-            " • Repeats every ${prefs.repeatIntervalMinutes}m until handled"
+            " • Repete a cada ${prefs.repeatIntervalMinutes} min até ser respondido"
         } else {
             ""
         }
@@ -155,6 +155,8 @@ object ReminderNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val takenActionLabel = if (item.kind == ItemKind.MEDICATION) "✓ Tomado" else "✓ Concluído"
+
         val builder = NotificationCompat.Builder(context, CHANNEL_DOSE_ALARMS)
             .setSmallIcon(R.drawable.ic_pill_notification)
             .setColor(0xFFD4AF37.toInt())
@@ -171,8 +173,8 @@ object ReminderNotificationHelper {
             .setAutoCancel(false)
             .setOnlyAlertOnce(false)
             .setContentIntent(openPending)
-            .addAction(0, "✓ Taken", takenPending)
-            .addAction(0, "✕ Skip", skipPending)
+            .addAction(0, takenActionLabel, takenPending)
+            .addAction(0, "✕ Pular", skipPending)
 
         if (prefs.fullScreenAlarmEnabled) {
             builder.setFullScreenIntent(fullScreenPending, true)
@@ -191,7 +193,7 @@ object ReminderNotificationHelper {
         try {
             NotificationManagerCompat.from(context).notify(notifId, builder.build())
         } catch (_: SecurityException) {
-            // POST_NOTIFICATIONS not granted yet on API 33+
+            // Permissão POST_NOTIFICATIONS ainda não concedida no Android 13+
         }
     }
 
@@ -212,8 +214,8 @@ object ReminderNotificationHelper {
         val builder = NotificationCompat.Builder(context, CHANNEL_REFILL_ALERTS)
             .setSmallIcon(R.drawable.ic_pill_notification)
             .setColor(0xFFF59E0B.toInt())
-            .setContentTitle("Refill Alert: ${item.name}")
-            .setContentText("Only $remaining ${item.unit} remaining (threshold: ${DateTimeUtils.formatDosage(item.refillThreshold)}).")
+            .setContentTitle("Alerta de Reposição: ${item.name}")
+            .setContentText("Restam apenas $remaining ${item.unit} (limite: ${DateTimeUtils.formatDosage(item.refillThreshold)}).")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
@@ -222,7 +224,7 @@ object ReminderNotificationHelper {
         try {
             NotificationManagerCompat.from(context).notify(notifId, builder.build())
         } catch (_: SecurityException) {
-            // POST_NOTIFICATIONS not granted
+            // Permissão POST_NOTIFICATIONS não concedida
         }
     }
 
