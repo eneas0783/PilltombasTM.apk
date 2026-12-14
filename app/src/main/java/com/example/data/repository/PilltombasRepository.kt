@@ -6,6 +6,7 @@ import com.example.data.local.DosageChangeEntity
 import com.example.data.local.DoseEventEntity
 import com.example.data.local.DoseStatus
 import com.example.data.local.DurationType
+import com.example.data.local.ExcludedOccurrenceEntity
 import com.example.data.local.HealthDiaryEntity
 import com.example.data.local.ItemKind
 import com.example.data.local.MedTaskEntity
@@ -91,10 +92,23 @@ class PilltombasRepository(private val database: AppDatabase) {
         dosageChangeReason: String = ""
     ): Long {
         val now = System.currentTimeMillis()
-        val computedEndDay = when (durationType) {
-            DurationType.ONGOING -> null
-            DurationType.FOR_X_DAYS -> startDateEpochDay + ((durationDays ?: 7).coerceAtLeast(1) - 1)
-            DurationType.UNTIL_DATE -> endDateEpochDay
+        val effectiveDurationType = if (scheduleType == ScheduleType.ONE_TIME) {
+            DurationType.FOR_X_DAYS
+        } else {
+            durationType
+        }
+        val effectiveDurationDays = if (scheduleType == ScheduleType.ONE_TIME) {
+            1
+        } else if (effectiveDurationType == DurationType.FOR_X_DAYS) {
+            durationDays?.coerceAtLeast(1)
+        } else {
+            null
+        }
+        val computedEndDay = when {
+            scheduleType == ScheduleType.ONE_TIME -> startDateEpochDay
+            effectiveDurationType == DurationType.ONGOING -> null
+            effectiveDurationType == DurationType.FOR_X_DAYS -> startDateEpochDay + ((effectiveDurationDays ?: 7) - 1)
+            else -> endDateEpochDay?.coerceAtLeast(startDateEpochDay) ?: startDateEpochDay
         }
         val effectiveSlots = if (slots.isEmpty()) {
             listOf(SlotInput(minuteOfDay = 8 * 60, dosageAmount = defaultDosageAmount, slotLabel = ""))
@@ -120,8 +134,8 @@ class PilltombasRepository(private val database: AppDatabase) {
                 scheduleType = scheduleType,
                 daysOfWeekMask = if (daysOfWeekMask == 0) 127 else daysOfWeekMask,
                 intervalValue = intervalValue.coerceAtLeast(1),
-                durationType = durationType,
-                durationDays = if (durationType == DurationType.FOR_X_DAYS) durationDays?.coerceAtLeast(1) else null,
+                durationType = effectiveDurationType,
+                durationDays = effectiveDurationDays,
                 startDateEpochDay = startDateEpochDay,
                 endDateEpochDay = computedEndDay,
                 trackStock = if (kind == ItemKind.TASK) false else trackStock,
@@ -215,6 +229,26 @@ class PilltombasRepository(private val database: AppDatabase) {
 
     suspend fun deleteMedTask(itemId: Long) {
         medDao.deleteItemById(itemId)
+    }
+
+    suspend fun excludeItemOnDate(itemId: Long, epochDay: Long) {
+        database.withTransaction {
+            val item = medDao.getItemById(itemId) ?: return@withTransaction
+            val dayEvents = doseDao.getEventsForItemOnDay(itemId, epochDay)
+            val takenTotal = dayEvents.filter { it.status == DoseStatus.TAKEN }.sumOf { it.dosageAmount }
+            if (takenTotal > 0.0 && item.trackStock && item.kind == ItemKind.MEDICATION) {
+                medDao.updateItem(
+                    item.copy(
+                        stockCount = item.stockCount + takenTotal,
+                        updatedAtMillis = System.currentTimeMillis()
+                    )
+                )
+            }
+            doseDao.deleteEventsForItemOnDay(itemId, epochDay)
+            medDao.insertExcludedOccurrence(
+                ExcludedOccurrenceEntity(itemId = itemId, excludedEpochDay = epochDay)
+            )
+        }
     }
 
     suspend fun restockMedication(itemId: Long, addedAmount: Double, newExpiryEpochDay: Long? = null) {
@@ -321,85 +355,14 @@ class PilltombasRepository(private val database: AppDatabase) {
         itemsWithDetails: List<MedTaskWithDetails>,
         eventsForDay: List<DoseEventEntity>,
         epochDay: Long
-    ): List<ScheduledDoseInstance> {
-        val result = mutableListOf<ScheduledDoseInstance>()
-        for (details in itemsWithDetails) {
-            val item = details.item
-            if (!item.isActive) continue
-            if (!isScheduledOnDay(item, epochDay)) continue
+    ): List<ScheduledDoseInstance> =
+        Companion.expandScheduleForDay(itemsWithDetails, eventsForDay, epochDay)
 
-            val sortedSlots = details.slots.sortedBy { it.minuteOfDay }
-            val expandedSlots: List<Triple<Long, Int, Pair<Double, String>>> = when (item.scheduleType) {
-                ScheduleType.INTERVAL_HOURS -> {
-                    val baseSlot = sortedSlots.firstOrNull()
-                    val startMin = baseSlot?.minuteOfDay ?: (8 * 60)
-                    val doseAmt = baseSlot?.dosageAmount ?: item.defaultDosageAmount
-                    val stepMinutes = item.intervalValue.coerceIn(1, 24) * 60
-                    val list = mutableListOf<Triple<Long, Int, Pair<Double, String>>>()
-                    var currentMin = startMin
-                    var idx = 0
-                    while (currentMin < 1440 && idx < 24) {
-                        val syntheticSlotId = -(item.id * 100L + idx + 1L)
-                        list.add(Triple(syntheticSlotId, currentMin, doseAmt to "A cada ${item.intervalValue}h"))
-                        currentMin += stepMinutes
-                        idx++
-                    }
-                    list
-                }
-                else -> {
-                    if (sortedSlots.isEmpty()) {
-                        listOf(Triple(-item.id, 8 * 60, item.defaultDosageAmount to ""))
-                    } else {
-                        sortedSlots.map { Triple(it.id, it.minuteOfDay, it.dosageAmount to it.slotLabel) }
-                    }
-                }
-            }
+    fun isScheduledOnDay(item: MedTaskEntity, epochDay: Long): Boolean =
+        Companion.isScheduledOnDay(item, epochDay)
 
-            for ((slotId, minute, dosePair) in expandedSlots) {
-                val matchedEvent = eventsForDay.firstOrNull {
-                    it.itemId == item.id &&
-                        it.slotId == slotId &&
-                        it.scheduledMinuteOfDay == minute
-                }
-                result.add(
-                    ScheduledDoseInstance(
-                        item = item,
-                        slotId = slotId,
-                        scheduledDateEpochDay = epochDay,
-                        scheduledMinuteOfDay = minute,
-                        dosageAmount = dosePair.first,
-                        slotLabel = dosePair.second,
-                        event = matchedEvent
-                    )
-                )
-            }
-        }
-        return result.sortedWith(compareBy<ScheduledDoseInstance> { it.scheduledMinuteOfDay }.thenBy { it.item.name })
-    }
-
-    fun isScheduledOnDay(item: MedTaskEntity, epochDay: Long): Boolean {
-        if (epochDay < item.startDateEpochDay) return false
-        val endDay = effectiveEndDay(item)
-        if (endDay != null && epochDay > endDay) return false
-
-        return when (item.scheduleType) {
-            ScheduleType.DAILY, ScheduleType.INTERVAL_HOURS -> true
-            ScheduleType.SPECIFIC_DAYS -> {
-                val dow = DateTimeUtils.dayOfWeekIndex(epochDay)
-                (item.daysOfWeekMask and (1 shl dow)) != 0
-            }
-            ScheduleType.INTERVAL_DAYS -> {
-                val step = item.intervalValue.coerceAtLeast(1).toLong()
-                ((epochDay - item.startDateEpochDay) % step) == 0L
-            }
-        }
-    }
-
-    fun effectiveEndDay(item: MedTaskEntity): Long? = when (item.durationType) {
-        DurationType.ONGOING -> null
-        DurationType.FOR_X_DAYS -> item.startDateEpochDay + ((item.durationDays ?: 1).coerceAtLeast(1) - 1)
-        DurationType.UNTIL_DATE -> item.endDateEpochDay
-    }
+    fun effectiveEndDay(item: MedTaskEntity): Long? =
+        Companion.effectiveEndDay(item)
 
     fun isLowStock(item: MedTaskEntity): Boolean =
         item.isActive && item.kind == ItemKind.MEDICATION && item.trackStock && item.stockCount <= item.refillThreshold
@@ -410,5 +373,94 @@ class PilltombasRepository(private val database: AppDatabase) {
         val endDay = effectiveEndDay(item)
         val endingSoon = endDay != null && endDay >= todayEpochDay && endDay - todayEpochDay <= 3
         return expirySoon || endingSoon
+    }
+
+    companion object {
+        fun expandScheduleForDay(
+            itemsWithDetails: List<MedTaskWithDetails>,
+            eventsForDay: List<DoseEventEntity>,
+            epochDay: Long
+        ): List<ScheduledDoseInstance> {
+            val result = mutableListOf<ScheduledDoseInstance>()
+            for (details in itemsWithDetails) {
+                val item = details.item
+                if (!item.isActive) continue
+                if (!isScheduledOnDay(item, epochDay)) continue
+                if (details.excludedDates.any { it.excludedEpochDay == epochDay }) continue
+
+                val sortedSlots = details.slots.sortedBy { it.minuteOfDay }
+                val expandedSlots: List<Triple<Long, Int, Pair<Double, String>>> = when (item.scheduleType) {
+                    ScheduleType.INTERVAL_HOURS -> {
+                        val baseSlot = sortedSlots.firstOrNull()
+                        val startMin = baseSlot?.minuteOfDay ?: (8 * 60)
+                        val doseAmt = baseSlot?.dosageAmount ?: item.defaultDosageAmount
+                        val stepMinutes = item.intervalValue.coerceIn(1, 24) * 60
+                        val list = mutableListOf<Triple<Long, Int, Pair<Double, String>>>()
+                        var currentMin = startMin
+                        var idx = 0
+                        while (currentMin < 1440 && idx < 24) {
+                            val syntheticSlotId = -(item.id * 100L + idx + 1L)
+                            list.add(Triple(syntheticSlotId, currentMin, doseAmt to "A cada ${item.intervalValue}h"))
+                            currentMin += stepMinutes
+                            idx++
+                        }
+                        list
+                    }
+                    else -> {
+                        if (sortedSlots.isEmpty()) {
+                            listOf(Triple(-item.id, 8 * 60, item.defaultDosageAmount to ""))
+                        } else {
+                            sortedSlots.map { Triple(it.id, it.minuteOfDay, it.dosageAmount to it.slotLabel) }
+                        }
+                    }
+                }
+
+                for ((slotId, minute, dosePair) in expandedSlots) {
+                    val matchedEvent = eventsForDay.firstOrNull {
+                        it.itemId == item.id &&
+                            it.slotId == slotId &&
+                            it.scheduledMinuteOfDay == minute
+                    }
+                    result.add(
+                        ScheduledDoseInstance(
+                            item = item,
+                            slotId = slotId,
+                            scheduledDateEpochDay = epochDay,
+                            scheduledMinuteOfDay = minute,
+                            dosageAmount = dosePair.first,
+                            slotLabel = dosePair.second,
+                            event = matchedEvent
+                        )
+                    )
+                }
+            }
+            return result.sortedWith(compareBy<ScheduledDoseInstance> { it.scheduledMinuteOfDay }.thenBy { it.item.name })
+        }
+
+        fun isScheduledOnDay(item: MedTaskEntity, epochDay: Long): Boolean {
+            if (epochDay < item.startDateEpochDay) return false
+            val endDay = effectiveEndDay(item)
+            if (endDay != null && epochDay > endDay) return false
+
+            return when (item.scheduleType) {
+                ScheduleType.ONE_TIME -> epochDay == item.startDateEpochDay
+                ScheduleType.DAILY, ScheduleType.INTERVAL_HOURS -> true
+                ScheduleType.SPECIFIC_DAYS -> {
+                    val dow = DateTimeUtils.dayOfWeekIndex(epochDay)
+                    (item.daysOfWeekMask and (1 shl dow)) != 0
+                }
+                ScheduleType.INTERVAL_DAYS -> {
+                    val step = item.intervalValue.coerceAtLeast(1).toLong()
+                    ((epochDay - item.startDateEpochDay) % step) == 0L
+                }
+            }
+        }
+
+        fun effectiveEndDay(item: MedTaskEntity): Long? = when {
+            item.scheduleType == ScheduleType.ONE_TIME -> item.startDateEpochDay
+            item.durationType == DurationType.ONGOING -> null
+            item.durationType == DurationType.FOR_X_DAYS -> item.startDateEpochDay + ((item.durationDays ?: 1).coerceAtLeast(1) - 1)
+            else -> item.endDateEpochDay
+        }
     }
 }

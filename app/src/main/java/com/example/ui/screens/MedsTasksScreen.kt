@@ -274,17 +274,34 @@ fun MedsTasksScreen(
                         }
 
                         // Indicador de duração
-                        val durLabel = when (item.durationType) {
-                            DurationType.ONGOING -> "Contínuo"
-                            DurationType.FOR_X_DAYS -> {
-                                val elapsed = (today - item.startDateEpochDay + 1).coerceAtLeast(1)
-                                "Dia $elapsed de ${item.durationDays ?: 1}"
+                        val durLabel = if (item.scheduleType == com.example.data.local.ScheduleType.ONE_TIME) {
+                            "Evento único em ${DateTimeUtils.formatEpochDay(item.startDateEpochDay, "d 'de' MMM 'de' yyyy")}"
+                        } else {
+                            val baseDur = when (item.durationType) {
+                                DurationType.ONGOING -> "Contínuo"
+                                DurationType.FOR_X_DAYS -> {
+                                    if (item.startDateEpochDay > today) {
+                                        "Por ${item.durationDays ?: 1} dia(s)"
+                                    } else {
+                                        val elapsed = (today - item.startDateEpochDay + 1).coerceAtLeast(1)
+                                        "Dia $elapsed de ${item.durationDays ?: 1}"
+                                    }
+                                }
+                                DurationType.UNTIL_DATE -> "Até ${endDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM") } ?: "—"}"
                             }
-                            DurationType.UNTIL_DATE -> "Até ${endDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM") } ?: "—"}"
+                            if (item.startDateEpochDay > today) {
+                                "Inicia em ${DateTimeUtils.formatEpochDay(item.startDateEpochDay, "d 'de' MMM")} · $baseDur"
+                            } else {
+                                baseDur
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Duração: $durLabel • Toque para histórico e edição",
+                            text = if (item.scheduleType == com.example.data.local.ScheduleType.ONE_TIME) {
+                                "$durLabel • Toque para detalhes e edição"
+                            } else {
+                                "Duração: $durLabel • Toque para histórico e edição"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MutedAshText
                         )

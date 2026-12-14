@@ -49,6 +49,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +89,7 @@ private data class EditableSlot(
 fun MedTaskFormSheet(
     editingItem: MedTaskWithDetails?,
     initialKind: ItemKind = ItemKind.MEDICATION,
+    initialStartDateEpochDay: Long = DateTimeUtils.todayEpochDay(),
     onDismiss: () -> Unit,
     onSave: (
         existingId: Long?,
@@ -130,7 +132,7 @@ fun MedTaskFormSheet(
 
     var durationType by remember { mutableStateOf(existing?.durationType ?: DurationType.ONGOING) }
     var durationDaysText by remember { mutableStateOf((existing?.durationDays ?: 14).toString()) }
-    val startEpochDay = remember { existing?.startDateEpochDay ?: DateTimeUtils.todayEpochDay() }
+    var startEpochDay by remember { mutableLongStateOf(existing?.startDateEpochDay ?: initialStartDateEpochDay) }
     var endDateEpochDay by remember { mutableStateOf(existing?.endDateEpochDay) }
 
     var trackStock by remember { mutableStateOf(existing?.trackStock ?: true) }
@@ -168,6 +170,7 @@ fun MedTaskFormSheet(
     }
 
     var timePickerSlotIndex by remember { mutableIntStateOf(-1) }
+    var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
     var showExpiryDatePicker by remember { mutableStateOf(false) }
 
@@ -410,6 +413,46 @@ fun MedTaskFormSheet(
                 }
             }
 
+            // Data de Início ou Data do Evento Único
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (scheduleType == ScheduleType.ONE_TIME) "Data do Evento" else "Data de Início",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ChampagneGold
+                )
+                OutlinedButton(
+                    onClick = { showStartDatePicker = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("start_date_button"),
+                    border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.65f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (scheduleType == ScheduleType.ONE_TIME) {
+                            "Evento único em: ${DateTimeUtils.formatEpochDay(startEpochDay, "d 'de' MMM 'de' yyyy")}"
+                        } else {
+                            "Começar em: ${DateTimeUtils.formatEpochDay(startEpochDay, "d 'de' MMM 'de' yyyy")}"
+                        }
+                    )
+                }
+                if (startEpochDay > DateTimeUtils.todayEpochDay()) {
+                    Text(
+                        text = if (scheduleType == ScheduleType.ONE_TIME) {
+                            "Este item será exibido apenas nesta data futura."
+                        } else {
+                            "As recorrências serão exibidas automaticamente a partir desta data futura."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WarmSilverText
+                    )
+                }
+            }
+
             // Frequência
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -422,6 +465,7 @@ fun MedTaskFormSheet(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     val freqOptions = listOf(
+                        ScheduleType.ONE_TIME to "Evento único (apenas nesta data)",
                         ScheduleType.DAILY to "Todo dia",
                         ScheduleType.SPECIFIC_DAYS to "Dias da semana",
                         ScheduleType.INTERVAL_DAYS to "A cada X dias",
@@ -433,6 +477,7 @@ fun MedTaskFormSheet(
                             selected = sel,
                             onClick = { scheduleType = type },
                             label = { Text(label) },
+                            modifier = Modifier.testTag("freq_chip_${type.name.lowercase()}"),
                             colors = goldChipColors(),
                             border = goldChipBorder(sel)
                         )
@@ -476,53 +521,55 @@ fun MedTaskFormSheet(
                 }
             }
 
-            // Duração
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Duração do Tratamento",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = ChampagneGold
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        DurationType.ONGOING to "Contínuo",
-                        DurationType.FOR_X_DAYS to "Por X dias",
-                        DurationType.UNTIL_DATE to "Até a data"
-                    ).forEach { (type, label) ->
-                        val sel = durationType == type
-                        FilterChip(
-                            selected = sel,
-                            onClick = { durationType = type },
-                            label = { Text(label) },
-                            colors = goldChipColors(),
-                            border = goldChipBorder(sel)
-                        )
-                    }
-                }
-
-                if (durationType == DurationType.FOR_X_DAYS) {
-                    OutlinedTextField(
-                        value = durationDaysText,
-                        onValueChange = { durationDaysText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Quantidade de dias") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = goldFieldColors()
+            // Duração (apenas para esquemas recorrentes)
+            if (scheduleType != ScheduleType.ONE_TIME) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Duração do Tratamento",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = ChampagneGold
                     )
-                } else if (durationType == DurationType.UNTIL_DATE) {
-                    OutlinedButton(
-                        onClick = { showEndDatePicker = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.6f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold)
-                    ) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            endDateEpochDay?.let { "Data Final: ${DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy")}" }
-                                ?: "Escolher Data Final"
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            DurationType.ONGOING to "Contínuo",
+                            DurationType.FOR_X_DAYS to "Por X dias",
+                            DurationType.UNTIL_DATE to "Até a data"
+                        ).forEach { (type, label) ->
+                            val sel = durationType == type
+                            FilterChip(
+                                selected = sel,
+                                onClick = { durationType = type },
+                                label = { Text(label) },
+                                colors = goldChipColors(),
+                                border = goldChipBorder(sel)
+                            )
+                        }
+                    }
+
+                    if (durationType == DurationType.FOR_X_DAYS) {
+                        OutlinedTextField(
+                            value = durationDaysText,
+                            onValueChange = { durationDaysText = it.filter { ch -> ch.isDigit() } },
+                            label = { Text("Quantidade de dias") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = goldFieldColors()
                         )
+                    } else if (durationType == DurationType.UNTIL_DATE) {
+                        OutlinedButton(
+                            onClick = { showEndDatePicker = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold)
+                        ) {
+                            Icon(Icons.Filled.CalendarMonth, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                endDateEpochDay?.let { "Data Final: ${DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy")}" }
+                                    ?: "Escolher Data Final"
+                            )
+                        }
                     }
                 }
             }
@@ -655,12 +702,18 @@ fun MedTaskFormSheet(
                         }
                     val primaryDose = parsedSlots.firstOrNull()?.dosageAmount ?: 1.0
                     val intervalVal = (intervalText.toIntOrNull() ?: 1).coerceAtLeast(1)
-                    val durDays = if (durationType == DurationType.FOR_X_DAYS) {
-                        (durationDaysText.toIntOrNull() ?: 7).coerceAtLeast(1)
-                    } else null
-                    val resolvedEnd = if (durationType == DurationType.UNTIL_DATE) {
-                        endDateEpochDay ?: (startEpochDay + 30)
-                    } else null
+                    val resolvedDurationType = if (scheduleType == ScheduleType.ONE_TIME) DurationType.FOR_X_DAYS else durationType
+                    val durDays = when {
+                        scheduleType == ScheduleType.ONE_TIME -> 1
+                        resolvedDurationType == DurationType.FOR_X_DAYS -> (durationDaysText.toIntOrNull() ?: 7).coerceAtLeast(1)
+                        else -> null
+                    }
+                    val resolvedEnd = when {
+                        scheduleType == ScheduleType.ONE_TIME -> startEpochDay
+                        resolvedDurationType == DurationType.UNTIL_DATE ->
+                            (endDateEpochDay ?: (startEpochDay + 30)).coerceAtLeast(startEpochDay)
+                        else -> null
+                    }
 
                     onSave(
                         existing?.id,
@@ -673,7 +726,7 @@ fun MedTaskFormSheet(
                         scheduleType,
                         daysMask,
                         intervalVal,
-                        durationType,
+                        resolvedDurationType,
                         durDays,
                         startEpochDay,
                         resolvedEnd,
@@ -735,6 +788,46 @@ fun MedTaskFormSheet(
         )
     }
 
+    if (showStartDatePicker) {
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = DateTimeUtils.epochDayToStartMillis(startEpochDay)
+        )
+        DatePickerDialog(
+            onDismissRequest = { showStartDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val picked = DateTimeUtils.millisToEpochDay(millis)
+                        startEpochDay = picked
+                        if (endDateEpochDay != null && endDateEpochDay!! < picked) {
+                            endDateEpochDay = picked
+                        }
+                    }
+                    showStartDatePicker = false
+                }) {
+                    Text("Selecionar", color = ImperialGold, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStartDatePicker = false }) {
+                    Text("Cancelar", color = WarmSilverText)
+                }
+            }
+        ) {
+            DatePicker(
+                state = state,
+                title = {
+                    Text(
+                        text = if (scheduleType == ScheduleType.ONE_TIME) "Selecionar data do evento" else "Selecionar data de início",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ChampagneGold,
+                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                    )
+                }
+            )
+        }
+    }
+
     if (showEndDatePicker) {
         val state = rememberDatePickerState(
             initialSelectedDateMillis = DateTimeUtils.epochDayToStartMillis(endDateEpochDay ?: (startEpochDay + 14))
@@ -744,11 +837,11 @@ fun MedTaskFormSheet(
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let {
-                        endDateEpochDay = DateTimeUtils.millisToEpochDay(it)
+                        endDateEpochDay = DateTimeUtils.millisToEpochDay(it).coerceAtLeast(startEpochDay)
                     }
                     showEndDatePicker = false
                 }) {
-                    Text("Selecionar", color = ImperialGold)
+                    Text("Selecionar", color = ImperialGold, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -757,7 +850,17 @@ fun MedTaskFormSheet(
                 }
             }
         ) {
-            DatePicker(state = state)
+            DatePicker(
+                state = state,
+                title = {
+                    Text(
+                        text = "Selecionar data final",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ChampagneGold,
+                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                    )
+                }
+            )
         }
     }
 
@@ -774,7 +877,7 @@ fun MedTaskFormSheet(
                     }
                     showExpiryDatePicker = false
                 }) {
-                    Text("Selecionar", color = ImperialGold)
+                    Text("Selecionar", color = ImperialGold, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -783,7 +886,17 @@ fun MedTaskFormSheet(
                 }
             }
         ) {
-            DatePicker(state = state)
+            DatePicker(
+                state = state,
+                title = {
+                    Text(
+                        text = "Selecionar data de validade",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ChampagneGold,
+                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                    )
+                }
+            )
         }
     }
 }

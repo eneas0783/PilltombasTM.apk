@@ -1,7 +1,9 @@
 package com.example
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,8 +12,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,6 +33,8 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -39,16 +45,22 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,6 +85,7 @@ import com.example.ui.screens.MedsTasksScreen
 import com.example.ui.screens.SettingsBackupScreen
 import com.example.ui.screens.TodayScreen
 import com.example.ui.theme.ChampagneGold
+import com.example.ui.theme.DisplaySerifFamily
 import com.example.ui.theme.ImperialGold
 import com.example.ui.theme.MutedAshText
 import com.example.ui.theme.MutedGoldTint
@@ -80,6 +93,8 @@ import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.PilltombasTheme
 import com.example.ui.theme.PureBlack
 import com.example.ui.viewmodel.MainViewModel
+import com.example.util.DateTimeUtils
+import java.util.Locale
 
 const val ROUTE_TODAY = "today"
 const val ROUTE_MEDS_TASKS = "meds_tasks"
@@ -104,8 +119,18 @@ private val APP_TABS = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        val ptBr = Locale("pt", "BR")
+        Locale.setDefault(ptBr)
+        val config = Configuration(newBase.resources.configuration)
+        config.setLocale(ptBr)
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Locale.setDefault(Locale("pt", "BR"))
         enableEdgeToEdge()
         setContent {
             PilltombasTheme {
@@ -115,6 +140,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PilltombasApp(
     viewModel: MainViewModel = viewModel()
@@ -138,8 +164,10 @@ fun PilltombasApp(
 
     var showFormSheet by remember { mutableStateOf(false) }
     var formInitialKind by remember { mutableStateOf(ItemKind.MEDICATION) }
+    var formInitialStartDay by remember { mutableLongStateOf(DateTimeUtils.todayEpochDay()) }
     var editingItem by remember { mutableStateOf<MedTaskWithDetails?>(null) }
     var inspectingItemId by remember { mutableStateOf<Long?>(null) }
+    var inspectingContextDay by remember { mutableLongStateOf(DateTimeUtils.todayEpochDay()) }
     var showHealthLogSheet by remember { mutableStateOf(false) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -179,6 +207,40 @@ fun PilltombasApp(
             modifier = Modifier.fillMaxSize(),
             containerColor = PureBlack,
             contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                Column(modifier = Modifier.background(PureBlack)) {
+                    TopAppBar(
+                        modifier = Modifier.testTag("main_top_app_bar"),
+                        title = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                GoldCapsuleBadge(size = 24.dp)
+                                Text(
+                                    text = stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = DisplaySerifFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 19.sp
+                                    ),
+                                    color = ChampagneGold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = PureBlack,
+                            titleContentColor = ChampagneGold
+                        )
+                    )
+                    HorizontalDivider(
+                        thickness = 0.8.dp,
+                        color = ImperialGold.copy(alpha = 0.28f)
+                    )
+                }
+            },
             bottomBar = {
                 if (!useRail) {
                     NavigationBar(
@@ -292,7 +354,18 @@ fun PilltombasApp(
                                 onOpenNewForm = {
                                     editingItem = null
                                     formInitialKind = ItemKind.MEDICATION
+                                    formInitialStartDay = selectedDay
                                     showFormSheet = true
+                                },
+                                onOpenDetails = { itemId ->
+                                    inspectingContextDay = selectedDay
+                                    inspectingItemId = itemId
+                                },
+                                onRemoveOccurrence = { itemId, epochDay ->
+                                    viewModel.removeOccurrenceFromDate(itemId, epochDay)
+                                },
+                                onDeleteSeries = { itemId ->
+                                    viewModel.deleteItem(itemId)
                                 },
                                 onOpenAlertsTab = { navigateToTab(ROUTE_MEDS_TASKS) }
                             )
@@ -308,9 +381,13 @@ fun PilltombasApp(
                                 onAddNew = { kind ->
                                     editingItem = null
                                     formInitialKind = kind
+                                    formInitialStartDay = DateTimeUtils.todayEpochDay()
                                     showFormSheet = true
                                 },
-                                onOpenDetails = { inspectingItemId = it.item.id },
+                                onOpenDetails = {
+                                    inspectingContextDay = DateTimeUtils.todayEpochDay()
+                                    inspectingItemId = it.item.id
+                                },
                                 onQuickRestock = { id, amt -> viewModel.restockMedication(id, amt) }
                             )
                         }
@@ -362,6 +439,7 @@ fun PilltombasApp(
         MedTaskFormSheet(
             editingItem = editingItem,
             initialKind = formInitialKind,
+            initialStartDateEpochDay = formInitialStartDay,
             onDismiss = {
                 showFormSheet = false
                 editingItem = null
@@ -399,6 +477,7 @@ fun PilltombasApp(
     if (inspectedDetails != null) {
         MedDetailSheet(
             details = inspectedDetails,
+            contextEpochDay = inspectingContextDay,
             isLowStock = viewModel.isLowStock(inspectedDetails.item),
             isExpiringSoon = viewModel.isExpiringOrEndingSoon(inspectedDetails.item),
             effectiveEndDay = viewModel.effectiveEndDay(inspectedDetails.item),
@@ -406,12 +485,17 @@ fun PilltombasApp(
             onEdit = {
                 editingItem = inspectedDetails
                 formInitialKind = inspectedDetails.item.kind
+                formInitialStartDay = inspectedDetails.item.startDateEpochDay
                 inspectingItemId = null
                 showFormSheet = true
             },
             onRestock = { amt -> viewModel.restockMedication(inspectedDetails.item.id, amt) },
             onToggleActive = { active ->
                 viewModel.toggleItemActive(inspectedDetails.item.id, active)
+                inspectingItemId = null
+            },
+            onRemoveOccurrenceOnContextDay = {
+                viewModel.removeOccurrenceFromDate(inspectedDetails.item.id, inspectingContextDay)
                 inspectingItemId = null
             },
             onDelete = {

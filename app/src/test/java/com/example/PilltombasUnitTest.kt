@@ -7,6 +7,8 @@ import com.example.data.local.DosageChangeEntity
 import com.example.data.local.DoseEventEntity
 import com.example.data.local.DoseStatus
 import com.example.data.local.DurationType
+import com.example.data.local.ExcludedOccurrenceBackupDto
+import com.example.data.local.ExcludedOccurrenceEntity
 import com.example.data.local.HealthDiaryEntity
 import com.example.data.local.ItemKind
 import com.example.data.local.MedTaskBackupDto
@@ -15,11 +17,13 @@ import com.example.data.local.MedTaskWithDetails
 import com.example.data.local.PilltombasBackupPayload
 import com.example.data.local.ScheduleSlotEntity
 import com.example.data.local.ScheduleType
+import com.example.data.repository.PilltombasRepository
 import com.example.util.DateTimeUtils
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,7 +34,7 @@ class PilltombasUnitTest {
         val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
         val adapter = moshi.adapter(PilltombasBackupPayload::class.java)
         val payload = PilltombasBackupPayload(
-            schemaVersion = 1,
+            schemaVersion = 2,
             exportedAtMillis = 1_700_000_000_000L,
             items = listOf(
                 MedTaskBackupDto(
@@ -39,7 +43,7 @@ class PilltombasUnitTest {
                     kind = ItemKind.MEDICATION.name,
                     unit = "mg",
                     defaultDosageAmount = 200.0,
-                    intakeInstructions = "Before bed",
+                    intakeInstructions = "Antes de dormir",
                     notes = "",
                     scheduleType = ScheduleType.DAILY.name,
                     daysOfWeekMask = 127,
@@ -60,6 +64,9 @@ class PilltombasUnitTest {
             slots = emptyList(),
             doseEvents = emptyList(),
             dosageChanges = emptyList(),
+            excludedOccurrences = listOf(
+                ExcludedOccurrenceBackupDto(id = 1L, itemId = 1L, excludedEpochDay = 20005L)
+            ),
             healthLogs = emptyList(),
             settings = BackupSettingsDto(repeatIntervalMinutes = 5)
         )
@@ -68,6 +75,65 @@ class PilltombasUnitTest {
         val decoded = adapter.fromJson(json)!!
         assertEquals("Magnesium", decoded.items.first().name)
         assertEquals(5, decoded.settings.repeatIntervalMinutes)
+        assertEquals(1, decoded.excludedOccurrences.size)
+        assertEquals(20005L, decoded.excludedOccurrences.first().excludedEpochDay)
+    }
+
+    @Test
+    fun oneTimeScheduleMatchesOnlyChosenFutureDate() {
+        val today = DateTimeUtils.todayEpochDay()
+        val targetFutureDay = today + 5L
+        val oneTimeItem = MedTaskEntity(
+            id = 10L,
+            name = "Exame de Sangue",
+            kind = ItemKind.TASK,
+            unit = "tarefa",
+            defaultDosageAmount = 1.0,
+            scheduleType = ScheduleType.ONE_TIME,
+            durationType = DurationType.FOR_X_DAYS,
+            durationDays = 1,
+            startDateEpochDay = targetFutureDay,
+            endDateEpochDay = targetFutureDay
+        )
+
+        assertFalse(PilltombasRepository.isScheduledOnDay(oneTimeItem, today))
+        assertFalse(PilltombasRepository.isScheduledOnDay(oneTimeItem, targetFutureDay - 1L))
+        assertTrue(PilltombasRepository.isScheduledOnDay(oneTimeItem, targetFutureDay))
+        assertFalse(PilltombasRepository.isScheduledOnDay(oneTimeItem, targetFutureDay + 1L))
+        assertEquals(targetFutureDay, PilltombasRepository.effectiveEndDay(oneTimeItem))
+    }
+
+    @Test
+    fun recurringFutureSchedulePopulatesMatchingDatesAndRespectsSingleDateExclusion() {
+        val today = DateTimeUtils.todayEpochDay()
+        val futureStart = today + 3L
+        val recurringItem = MedTaskEntity(
+            id = 20L,
+            name = "Vitamina C",
+            kind = ItemKind.MEDICATION,
+            unit = "comprimidos",
+            defaultDosageAmount = 1.0,
+            scheduleType = ScheduleType.DAILY,
+            durationType = DurationType.FOR_X_DAYS,
+            durationDays = 5,
+            startDateEpochDay = futureStart
+        )
+        val details = MedTaskWithDetails(
+            item = recurringItem,
+            slots = listOf(ScheduleSlotEntity(id = 100L, itemId = 20L, minuteOfDay = 9 * 60, dosageAmount = 1.0)),
+            dosageChanges = emptyList(),
+            excludedDates = listOf(ExcludedOccurrenceEntity(id = 1L, itemId = 20L, excludedEpochDay = futureStart + 1L))
+        )
+
+        // Antes da data de início não aparece
+        assertTrue(PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), today).isEmpty())
+        // Na data de início aparece
+        assertEquals(1, PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), futureStart).size)
+        // Na data excluída não aparece, mantendo o dia seguinte intacto
+        assertTrue(PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), futureStart + 1L).isEmpty())
+        assertEquals(1, PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), futureStart + 2L).size)
+        // Após os 5 dias termina automaticamente
+        assertTrue(PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), futureStart + 5L).isEmpty())
     }
 
     @Test

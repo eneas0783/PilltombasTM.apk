@@ -20,26 +20,40 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,10 +64,10 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.DoseStatus
 import com.example.data.local.ItemKind
 import com.example.data.local.MedTaskEntity
+import com.example.data.local.ScheduleType
 import com.example.data.repository.ScheduledDoseInstance
 import com.example.ui.components.AdherenceGoldRing
 import com.example.ui.components.EmptyStatePanel
-import com.example.ui.components.GoldCapsuleBadge
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.StatusPillChip
 import com.example.ui.theme.AmberContainer
@@ -68,12 +82,12 @@ import com.example.ui.theme.IvoryText
 import com.example.ui.theme.MutedAshText
 import com.example.ui.theme.MutedGoldTint
 import com.example.ui.theme.ObsidianCard
-import com.example.ui.theme.ObsidianCardElevated
 import com.example.ui.theme.ObsidianOutline
 import com.example.ui.theme.PureBlack
 import com.example.ui.theme.WarmSilverText
 import com.example.util.DateTimeUtils
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(
     selectedEpochDay: Long,
@@ -86,12 +100,38 @@ fun TodayScreen(
     onMarkStatus: (ScheduledDoseInstance, DoseStatus) -> Unit,
     onUndo: (ScheduledDoseInstance) -> Unit,
     onOpenNewForm: () -> Unit,
+    onOpenDetails: (Long) -> Unit,
+    onRemoveOccurrence: (Long, Long) -> Unit,
+    onDeleteSeries: (Long) -> Unit,
     onOpenAlertsTab: () -> Unit
 ) {
     val today = remember { DateTimeUtils.todayEpochDay() }
-    val dayStrip = remember(today) { (-3L..3L).map { today + it } }
+    val dayStrip = remember(today, selectedEpochDay) {
+        val stripStart = minOf(today - 3L, selectedEpochDay - 3L)
+        val stripEnd = maxOf(today + 21L, selectedEpochDay + 7L)
+        (stripStart..stripEnd).toList()
+    }
+    val dayListState = rememberLazyListState()
+    LaunchedEffect(selectedEpochDay, dayStrip) {
+        val idx = dayStrip.indexOf(selectedEpochDay)
+        if (idx >= 0) {
+            dayListState.animateScrollToItem((idx - 1).coerceAtLeast(0))
+        }
+    }
+
+    var showCalendarPicker by remember { mutableStateOf(false) }
+    var itemToDelete by remember { mutableStateOf<MedTaskEntity?>(null) }
+
     val skippedCount = timeline.count { it.isSkipped }
     val pendingCount = timeline.count { !it.isHandled }
+    val isFutureDay = selectedEpochDay > today
+
+    val headingText = when (selectedEpochDay) {
+        today -> "Hoje"
+        today + 1L -> "Amanhã"
+        today - 1L -> "Ontem"
+        else -> DateTimeUtils.formatEpochDay(selectedEpochDay, "EEEE").replaceFirstChar { it.uppercase() }
+    }
 
     Box(
         modifier = Modifier
@@ -106,16 +146,16 @@ fun TodayScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header
+            // Cabeçalho com data e botão de Calendário
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (selectedEpochDay == today) "Hoje" else DateTimeUtils.formatEpochDay(selectedEpochDay, "EEEE").replaceFirstChar { it.uppercase() },
+                            text = headingText,
                             style = MaterialTheme.typography.displaySmall,
                             color = ChampagneGold
                         )
@@ -125,16 +165,55 @@ fun TodayScreen(
                             color = WarmSilverText
                         )
                     }
-                    GoldCapsuleBadge(size = 42.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (selectedEpochDay != today) {
+                            OutlinedButton(
+                                onClick = { onSelectDay(today) },
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("jump_to_today_button"),
+                                border = BorderStroke(1.dp, ObsidianOutline),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold),
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Filled.Today, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Hoje")
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { showCalendarPicker = true },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("today_calendar_button"),
+                            border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.65f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CalendarMonth,
+                                contentDescription = "Selecionar data no calendário",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Calendário")
+                        }
+                    }
                 }
             }
 
-            // Faixa de 7 dias
+            // Faixa contínua de datas (inclui próximas semanas automaticamente)
             item {
                 LazyRow(
+                    state = dayListState,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(dayStrip) { day ->
+                    items(dayStrip, key = { it }) { day ->
                         val isSelected = day == selectedEpochDay
                         val isToday = day == today
                         Surface(
@@ -181,7 +260,7 @@ fun TodayScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Adesão Diária",
+                                text = if (isFutureDay) "Planejamento da Data" else "Adesão Diária",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = IvoryText
                             )
@@ -190,6 +269,7 @@ fun TodayScreen(
                                 text = when {
                                     totalCount == 0 -> "Nenhuma dose ou tarefa agendada para esta data."
                                     pendingCount == 0 && takenCount == totalCount -> "Todos os itens agendados foram concluídos."
+                                    isFutureDay -> "$totalCount item(ns) programado(s) para esta data."
                                     else -> "$pendingCount pendente(s) · $takenCount tomado(s) · $skippedCount pulado(s)"
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
@@ -273,8 +353,12 @@ fun TodayScreen(
             if (timeline.isEmpty()) {
                 item {
                     EmptyStatePanel(
-                        title = "Sua Rotina Diária Está Livre",
-                        subtitle = "Adicione seus medicamentos personalizados, dosagens flexíveis ou tarefas diárias de saúde para acompanhar sua adesão.",
+                        title = if (selectedEpochDay == today) "Sua Rotina Diária Está Livre" else "Nenhum Item Nesta Data",
+                        subtitle = if (isFutureDay) {
+                            "Adicione um medicamento ou tarefa para esta data futura, seja como evento único ou esquema recorrente."
+                        } else {
+                            "Adicione seus medicamentos personalizados, dosagens flexíveis ou tarefas diárias de saúde para acompanhar sua adesão."
+                        },
                         ctaLabel = "+ Adicionar Remédio ou Tarefa",
                         ctaTestTag = "empty_today_add_button",
                         onCtaClick = onOpenNewForm
@@ -283,7 +367,11 @@ fun TodayScreen(
             } else {
                 item {
                     Text(
-                        text = "Linha do Tempo de Hoje",
+                        text = if (selectedEpochDay == today) {
+                            "Linha do Tempo de Hoje"
+                        } else {
+                            "Programação de ${DateTimeUtils.formatEpochDay(selectedEpochDay, "d 'de' MMM")}"
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         color = ChampagneGold,
                         modifier = Modifier.padding(top = 4.dp)
@@ -295,6 +383,9 @@ fun TodayScreen(
                 ) { instance ->
                     TimelineDoseCard(
                         instance = instance,
+                        isFutureDate = isFutureDay,
+                        onOpenDetails = { onOpenDetails(instance.item.id) },
+                        onRequestDelete = { itemToDelete = instance.item },
                         onTaken = { onMarkStatus(instance, DoseStatus.TAKEN) },
                         onSkip = { onMarkStatus(instance, DoseStatus.SKIPPED) },
                         onUndo = { onUndo(instance) }
@@ -315,11 +406,124 @@ fun TodayScreen(
             Icon(Icons.Filled.Add, contentDescription = "Adicionar medicamento ou tarefa")
         }
     }
+
+    if (showCalendarPicker) {
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = DateTimeUtils.epochDayToStartMillis(selectedEpochDay)
+        )
+        DatePickerDialog(
+            onDismissRequest = { showCalendarPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        onSelectDay(DateTimeUtils.millisToEpochDay(millis))
+                    }
+                    showCalendarPicker = false
+                }) {
+                    Text("Selecionar", color = ImperialGold, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCalendarPicker = false }) {
+                    Text("Cancelar", color = WarmSilverText)
+                }
+            }
+        ) {
+            DatePicker(
+                state = state,
+                title = {
+                    Text(
+                        text = "Selecionar data",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ChampagneGold,
+                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                    )
+                }
+            )
+        }
+    }
+
+    itemToDelete?.let { target ->
+        val isRecurring = target.scheduleType != ScheduleType.ONE_TIME
+        val dateLabel = DateTimeUtils.formatEpochDay(selectedEpochDay, "d 'de' MMMM 'de' yyyy")
+        AlertDialog(
+            onDismissRequest = { itemToDelete = null },
+            containerColor = ObsidianCard,
+            title = { Text("Remover ${target.name}?", color = CrimsonSkip) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = if (isRecurring) {
+                            "Deseja remover apenas a ocorrência de $dateLabel ou excluir todas as recorrências?"
+                        } else {
+                            "Deseja remover este evento único agendado para $dateLabel?"
+                        },
+                        color = WarmSilverText
+                    )
+                    if (isRecurring) {
+                        OutlinedButton(
+                            onClick = {
+                                val id = target.id
+                                itemToDelete = null
+                                onRemoveOccurrence(id, selectedEpochDay)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("remove_only_this_date_button"),
+                            border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.7f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Remover apenas desta data", fontWeight = FontWeight.SemiBold)
+                        }
+                        Button(
+                            onClick = {
+                                val id = target.id
+                                itemToDelete = null
+                                onDeleteSeries(id)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("remove_all_recurrences_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CrimsonSkip,
+                                contentColor = IvoryText
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Remover todas as recorrências", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (!isRecurring) {
+                    TextButton(onClick = {
+                        val id = target.id
+                        itemToDelete = null
+                        onDeleteSeries(id)
+                    }) {
+                        Text("Remover", color = CrimsonSkip, fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { itemToDelete = null }) {
+                    Text("Cancelar", color = WarmSilverText)
+                }
+            }
+        )
+    }
 }
 
 @Composable
 private fun TimelineDoseCard(
     instance: ScheduledDoseInstance,
+    isFutureDate: Boolean,
+    onOpenDetails: () -> Unit,
+    onRequestDelete: () -> Unit,
     onTaken: () -> Unit,
     onSkip: () -> Unit,
     onUndo: () -> Unit
@@ -331,7 +535,10 @@ private fun TimelineDoseCard(
         else -> ObsidianOutline
     }
 
-    LuxuryCard(borderColor = borderColor) {
+    LuxuryCard(
+        borderColor = borderColor,
+        onClick = onOpenDetails
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -365,20 +572,39 @@ private fun TimelineDoseCard(
                 )
             }
 
-            if (instance.isTaken) {
-                StatusPillChip(
-                    if (item.kind == ItemKind.MEDICATION) "TOMADO" else "CONCLUÍDO",
-                    EmeraldTaken,
-                    EmeraldContainer
-                )
-            } else if (instance.isSkipped) {
-                StatusPillChip("PULADO", CrimsonSkip, CrimsonContainer)
-            } else {
-                StatusPillChip("PENDENTE", ChampagneGold, MutedGoldTint)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (instance.isTaken) {
+                    StatusPillChip(
+                        if (item.kind == ItemKind.MEDICATION) "TOMADO" else "CONCLUÍDO",
+                        EmeraldTaken,
+                        EmeraldContainer
+                    )
+                } else if (instance.isSkipped) {
+                    StatusPillChip("PULADO", CrimsonSkip, CrimsonContainer)
+                } else {
+                    StatusPillChip(
+                        if (isFutureDate) "AGENDADO" else "PENDENTE",
+                        ChampagneGold,
+                        MutedGoldTint
+                    )
+                }
+                IconButton(
+                    onClick = onRequestDelete,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("delete_dose_${item.id}_${instance.scheduledMinuteOfDay}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.DeleteOutline,
+                        contentDescription = "Remover ${item.name}",
+                        tint = CrimsonSkip.copy(alpha = 0.85f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
         Text(
             text = item.name,
@@ -390,8 +616,9 @@ private fun TimelineDoseCard(
 
         val doseText = "${DateTimeUtils.formatDosage(instance.dosageAmount)} ${item.unit}"
         val instrText = if (item.intakeInstructions.isNotBlank()) " · ${item.intakeInstructions}" else ""
+        val oneTimeBadge = if (item.scheduleType == ScheduleType.ONE_TIME) " · Evento único" else ""
         Text(
-            text = "$doseText$instrText",
+            text = "$doseText$instrText$oneTimeBadge",
             style = MaterialTheme.typography.bodyMedium,
             color = ChampagneGold.copy(alpha = 0.9f)
         )

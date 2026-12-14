@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.example.data.local.AppDatabase
+import com.example.data.local.MedTaskWithDetails
+import com.example.data.local.ScheduleType
 import com.example.data.repository.PilltombasRepository
 import com.example.util.DateTimeUtils
 
@@ -50,7 +52,8 @@ object ReminderScheduler {
         val today = DateTimeUtils.todayEpochDay()
         val nowMillis = System.currentTimeMillis()
 
-        val days = listOf(today, today + 1L)
+        val days = (0L..14L).map { today + it }
+        var scheduledCount = 0
         for (day in days) {
             val events = repo.getEventsInRange(day, day)
             val instances = repo.expandScheduleForDay(allActive, events, day)
@@ -65,8 +68,9 @@ object ReminderScheduler {
                     )
                     continue
                 }
+                if (scheduledCount >= 180) break
                 val triggerAt = DateTimeUtils.epochDayAndMinuteToMillis(day, instance.scheduledMinuteOfDay)
-                // Only schedule future instances (or within 2 minutes grace) so past unhandled slots don't storm immediately
+                // Agenda instâncias futuras (ou dentro de 1 min de tolerância) sem disparar enxurrada de horários passados
                 if (triggerAt >= nowMillis - 60_000L) {
                     scheduleDoseAlarmAt(
                         context = context,
@@ -78,6 +82,7 @@ object ReminderScheduler {
                         dosageAmount = instance.dosageAmount,
                         repeatCount = 0
                     )
+                    scheduledCount++
                 }
             }
         }
@@ -174,5 +179,43 @@ object ReminderScheduler {
             pendingIntent.cancel()
         }
         ReminderNotificationHelper.cancelNotification(context, itemId, slotId, epochDay, minuteOfDay)
+    }
+
+    fun cancelAlarmsForItemOnDay(
+        context: Context,
+        details: MedTaskWithDetails,
+        epochDay: Long
+    ) {
+        val item = details.item
+        val sortedSlots = details.slots.sortedBy { it.minuteOfDay }
+        if (item.scheduleType == ScheduleType.INTERVAL_HOURS) {
+            val startMin = sortedSlots.firstOrNull()?.minuteOfDay ?: (8 * 60)
+            val stepMinutes = item.intervalValue.coerceIn(1, 24) * 60
+            var currentMin = startMin
+            var idx = 0
+            while (currentMin < 1440 && idx < 24) {
+                val syntheticSlotId = -(item.id * 100L + idx + 1L)
+                cancelDoseAlarmAndNotification(context, item.id, syntheticSlotId, epochDay, currentMin)
+                currentMin += stepMinutes
+                idx++
+            }
+        } else if (sortedSlots.isEmpty()) {
+            cancelDoseAlarmAndNotification(context, item.id, -item.id, epochDay, 8 * 60)
+        } else {
+            sortedSlots.forEach { slot ->
+                cancelDoseAlarmAndNotification(context, item.id, slot.id, epochDay, slot.minuteOfDay)
+            }
+        }
+    }
+
+    fun cancelUpcomingAlarmsForItem(
+        context: Context,
+        details: MedTaskWithDetails,
+        startEpochDay: Long,
+        endEpochDay: Long
+    ) {
+        for (day in startEpochDay..endEpochDay) {
+            cancelAlarmsForItemOnDay(context, details, day)
+        }
     }
 }

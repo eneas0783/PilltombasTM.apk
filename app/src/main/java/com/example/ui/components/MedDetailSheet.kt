@@ -73,6 +73,7 @@ import com.example.util.DateTimeUtils
 @Composable
 fun MedDetailSheet(
     details: MedTaskWithDetails,
+    contextEpochDay: Long = DateTimeUtils.todayEpochDay(),
     isLowStock: Boolean,
     isExpiringSoon: Boolean,
     effectiveEndDay: Long?,
@@ -80,6 +81,7 @@ fun MedDetailSheet(
     onEdit: () -> Unit,
     onRestock: (Double) -> Unit,
     onToggleActive: (Boolean) -> Unit,
+    onRemoveOccurrenceOnContextDay: () -> Unit,
     onDelete: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -186,6 +188,7 @@ fun MedDetailSheet(
                 )
                 Spacer(Modifier.height(8.dp))
                 val freqDesc = when (item.scheduleType) {
+                    ScheduleType.ONE_TIME -> "Evento único em ${DateTimeUtils.formatEpochDay(item.startDateEpochDay, "d 'de' MMM 'de' yyyy")}"
                     ScheduleType.DAILY -> if (slots.size > 1) "Todo dia (${slots.size} vezes por dia)" else "Todo dia"
                     ScheduleType.SPECIFIC_DAYS -> {
                         val days = (0..6).filter { (item.daysOfWeekMask and (1 shl it)) != 0 }
@@ -197,10 +200,15 @@ fun MedDetailSheet(
                 }
                 Text(text = freqDesc, style = MaterialTheme.typography.bodyMedium, color = IvoryText)
                 Spacer(Modifier.height(4.dp))
-                val durationDesc = when (item.durationType) {
-                    DurationType.ONGOING -> "Duração: Contínuo"
-                    DurationType.FOR_X_DAYS -> "Duração: ${item.durationDays ?: 1} dias (até ${effectiveEndDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy") } ?: "—"})"
-                    DurationType.UNTIL_DATE -> "Duração: Até ${effectiveEndDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy") } ?: "—"}"
+                val startFormatted = DateTimeUtils.formatEpochDay(item.startDateEpochDay, "d 'de' MMM 'de' yyyy")
+                val durationDesc = if (item.scheduleType == ScheduleType.ONE_TIME) {
+                    "Somente na data selecionada"
+                } else {
+                    when (item.durationType) {
+                        DurationType.ONGOING -> "Início: $startFormatted • Duração: Contínuo"
+                        DurationType.FOR_X_DAYS -> "Início: $startFormatted • ${item.durationDays ?: 1} dias (até ${effectiveEndDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy") } ?: "—"})"
+                        DurationType.UNTIL_DATE -> "Início: $startFormatted • Até ${effectiveEndDay?.let { DateTimeUtils.formatEpochDay(it, "d 'de' MMM 'de' yyyy") } ?: "—"}"
+                    }
                 }
                 Text(text = durationDesc, style = MaterialTheme.typography.bodySmall, color = WarmSilverText)
 
@@ -389,22 +397,66 @@ fun MedDetailSheet(
     }
 
     if (showDeleteConfirm) {
+        val isRecurring = item.scheduleType != ScheduleType.ONE_TIME
+        val contextDateLabel = DateTimeUtils.formatEpochDay(contextEpochDay, "d 'de' MMMM 'de' yyyy")
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = ObsidianCard,
-            title = { Text("Excluir ${item.name}?", color = CrimsonSkip) },
+            title = { Text("Remover ${item.name}?", color = CrimsonSkip) },
             text = {
-                Text(
-                    "Esta ação remove o esquema, o histórico de dosagens e os registros deste item do dispositivo.",
-                    color = WarmSilverText
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = if (isRecurring) {
+                            "Deseja remover apenas a ocorrência de $contextDateLabel ou excluir todas as recorrências deste item?"
+                        } else {
+                            "Deseja remover este evento único e seus registros do dispositivo?"
+                        },
+                        color = WarmSilverText
+                    )
+                    if (isRecurring) {
+                        OutlinedButton(
+                            onClick = {
+                                showDeleteConfirm = false
+                                onRemoveOccurrenceOnContextDay()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("detail_remove_only_date_button"),
+                            border = BorderStroke(1.dp, ImperialGold.copy(alpha = 0.7f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Remover apenas desta data", fontWeight = FontWeight.SemiBold)
+                        }
+                        Button(
+                            onClick = {
+                                showDeleteConfirm = false
+                                onDelete()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("detail_remove_all_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CrimsonSkip,
+                                contentColor = IvoryText
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Remover todas as recorrências", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirm = false
-                    onDelete()
-                }) {
-                    Text("Excluir", color = CrimsonSkip, fontWeight = FontWeight.Bold)
+                if (!isRecurring) {
+                    TextButton(onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    }) {
+                        Text("Remover", color = CrimsonSkip, fontWeight = FontWeight.Bold)
+                    }
                 }
             },
             dismissButton = {

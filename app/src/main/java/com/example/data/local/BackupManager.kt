@@ -38,11 +38,12 @@ class BackupManager(
         val slots = medDao.getAllSlotsOnce()
         val events = doseDao.getAllEventsOnce()
         val changes = medDao.getAllDosageChangesOnce()
+        val excluded = medDao.getAllExcludedOccurrencesOnce()
         val healthLogs = healthDao.getAllEntriesOnce()
         val now = System.currentTimeMillis()
 
         val payload = PilltombasBackupPayload(
-            schemaVersion = 1,
+            schemaVersion = 2,
             exportedAtMillis = now,
             items = items.map {
                 MedTaskBackupDto(
@@ -102,6 +103,13 @@ class BackupManager(
                     changeDirection = it.changeDirection,
                     reason = it.reason,
                     changedAtMillis = it.changedAtMillis
+                )
+            },
+            excludedOccurrences = excluded.map {
+                ExcludedOccurrenceBackupDto(
+                    id = it.id,
+                    itemId = it.itemId,
+                    excludedEpochDay = it.excludedEpochDay
                 )
             },
             healthLogs = healthLogs.map {
@@ -229,6 +237,13 @@ class BackupManager(
                     changedAtMillis = it.changedAtMillis
                 )
             }
+            val excludedEntities = payload.excludedOccurrences.filter { it.itemId in validItemIds }.map {
+                ExcludedOccurrenceEntity(
+                    id = it.id,
+                    itemId = it.itemId,
+                    excludedEpochDay = it.excludedEpochDay
+                )
+            }
             val healthEntities = payload.healthLogs.map {
                 HealthDiaryEntity(
                     id = it.id,
@@ -258,6 +273,7 @@ class BackupManager(
                 medDao.insertItems(itemEntities)
                 medDao.insertSlots(slotEntities)
                 medDao.insertDosageChanges(changeEntities)
+                medDao.insertExcludedOccurrences(excludedEntities)
                 doseDao.insertEvents(eventEntities)
                 healthDao.insertEntries(healthEntities)
             }

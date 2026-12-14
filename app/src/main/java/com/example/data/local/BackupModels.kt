@@ -90,14 +90,22 @@ data class HealthDiaryBackupDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class ExcludedOccurrenceBackupDto(
+    val id: Long,
+    val itemId: Long,
+    val excludedEpochDay: Long
+)
+
+@JsonClass(generateAdapter = true)
 data class PilltombasBackupPayload(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val appName: String = "Pilltombas - Tasks and Meds",
     val exportedAtMillis: Long,
     val items: List<MedTaskBackupDto>,
     val slots: List<ScheduleSlotBackupDto>,
     val doseEvents: List<DoseEventBackupDto>,
     val dosageChanges: List<DosageChangeBackupDto>,
+    val excludedOccurrences: List<ExcludedOccurrenceBackupDto> = emptyList(),
     val healthLogs: List<HealthDiaryBackupDto>,
     val settings: BackupSettingsDto
 )

@@ -21,7 +21,12 @@ data class MedTaskWithDetails(
         parentColumn = "id",
         entityColumn = "itemId"
     )
-    val dosageChanges: List<DosageChangeEntity>
+    val dosageChanges: List<DosageChangeEntity>,
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "itemId"
+    )
+    val excludedDates: List<ExcludedOccurrenceEntity> = emptyList()
 )
 
 @Dao
@@ -79,6 +84,15 @@ interface MedTaskDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDosageChanges(changes: List<DosageChangeEntity>)
+
+    @Query("SELECT * FROM excluded_occurrences ORDER BY id ASC")
+    suspend fun getAllExcludedOccurrencesOnce(): List<ExcludedOccurrenceEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertExcludedOccurrence(entry: ExcludedOccurrenceEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertExcludedOccurrences(entries: List<ExcludedOccurrenceEntity>)
 }
 
 @Dao
@@ -91,6 +105,9 @@ interface DoseEventDao {
 
     @Query("SELECT * FROM dose_events WHERE scheduledDateEpochDay BETWEEN :startDay AND :endDay")
     suspend fun getEventsInRange(startDay: Long, endDay: Long): List<DoseEventEntity>
+
+    @Query("SELECT * FROM dose_events WHERE itemId = :itemId AND scheduledDateEpochDay = :epochDay")
+    suspend fun getEventsForItemOnDay(itemId: Long, epochDay: Long): List<DoseEventEntity>
 
     @Query("SELECT * FROM dose_events ORDER BY id ASC")
     suspend fun getAllEventsOnce(): List<DoseEventEntity>
@@ -114,6 +131,9 @@ interface DoseEventDao {
 
     @Query("DELETE FROM dose_events WHERE id = :id")
     suspend fun deleteEventById(id: Long)
+
+    @Query("DELETE FROM dose_events WHERE itemId = :itemId AND scheduledDateEpochDay = :epochDay")
+    suspend fun deleteEventsForItemOnDay(itemId: Long, epochDay: Long)
 
     @Query("DELETE FROM dose_events")
     suspend fun clearAllEvents()

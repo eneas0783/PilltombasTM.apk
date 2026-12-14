@@ -236,8 +236,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun removeOccurrenceFromDate(itemId: Long, epochDay: Long) {
+        viewModelScope.launch {
+            repository.getItemWithDetailsById(itemId)?.let { details ->
+                ReminderScheduler.cancelAlarmsForItemOnDay(appContext, details, epochDay)
+            }
+            repository.excludeItemOnDate(itemId, epochDay)
+            ReminderScheduler.rescheduleAllUpcoming(appContext)
+        }
+    }
+
     fun deleteItem(itemId: Long) {
         viewModelScope.launch {
+            val today = DateTimeUtils.todayEpochDay()
+            repository.getItemWithDetailsById(itemId)?.let { details ->
+                ReminderScheduler.cancelUpcomingAlarmsForItem(appContext, details, today - 1L, today + 14L)
+            }
             repository.deleteMedTask(itemId)
             ReminderScheduler.rescheduleAllUpcoming(appContext)
         }

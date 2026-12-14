@@ -11,6 +11,7 @@ enum class ItemKind {
 }
 
 enum class ScheduleType {
+    ONE_TIME,
     DAILY,
     SPECIFIC_DAYS,
     INTERVAL_DAYS,
@@ -33,7 +34,7 @@ data class MedTaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val name: String,
     val kind: ItemKind = ItemKind.MEDICATION,
-    val unit: String = "pill",
+    val unit: String = "comprimidos",
     val defaultDosageAmount: Double = 1.0,
     val intakeInstructions: String = "",
     val notes: String = "",
@@ -119,6 +120,28 @@ data class DosageChangeEntity(
     val changeDirection: String,
     val reason: String = "",
     val changedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "excluded_occurrences",
+    foreignKeys = [
+        ForeignKey(
+            entity = MedTaskEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["itemId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [
+        Index("itemId"),
+        Index("excludedEpochDay"),
+        Index(value = ["itemId", "excludedEpochDay"], unique = true)
+    ]
+)
+data class ExcludedOccurrenceEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val itemId: Long,
+    val excludedEpochDay: Long
 )
 
 @Entity(
