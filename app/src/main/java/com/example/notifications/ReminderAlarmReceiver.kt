@@ -3,6 +3,7 @@ package com.example.notifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import com.example.data.local.AppDatabase
 import com.example.data.local.UserPreferencesRepository
 import com.example.data.repository.PilltombasRepository
@@ -22,6 +23,15 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         val dosageAmount = intent.getDoubleExtra(ReminderConstants.EXTRA_DOSAGE_AMOUNT, 1.0)
         val repeatCount = intent.getIntExtra(ReminderConstants.EXTRA_REPEAT_COUNT, 0)
 
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val wakeLock = powerManager.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "pilltombas:alarm_wakelock"
+        ).apply {
+            setReferenceCounted(false)
+            acquire(15_000L)
+        }
+
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -38,24 +48,19 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 }
 
                 val details = repo.getItemWithDetailsById(itemId)
-                if (details == null || !details.item.isActive) {
+                if (details == null || !details.item.isActive ||
+                    details.excludedDates.any { it.excludedEpochDay == epochDay }
+                ) {
+                    ReminderScheduler.cancelDoseAlarmAndNotification(
+                        context, itemId, slotId, epochDay, minuteOfDay
+                    )
                     return@launch
                 }
 
                 val prefs = prefsRepo.getPreferencesOnce()
-                ReminderNotificationHelper.showPersistentDoseNotification(
-                    context = context,
-                    item = details.item,
-                    slotId = slotId,
-                    epochDay = epochDay,
-                    minuteOfDay = minuteOfDay,
-                    dosageAmount = dosageAmount,
-                    repeatCount = repeatCount,
-                    prefs = prefs
-                )
 
-                // Re-trigger every 5 minutes (or user-configured repeat interval) until explicitly Taken or Skipped
-                if (prefs.repeatIntervalMinutes > 0 && repeatCount < 72) {
+                // Agenda imediatamente o próximo disparo (padrão: 5 min) até o usuário marcar Tomado/Concluído ou Pular
+                if (prefs.repeatIntervalMinutes > 0 && repeatCount < 288) {
                     ReminderScheduler.scheduleRepeatInMinutes(
                         context = context,
                         repeatMinutes = prefs.repeatIntervalMinutes,
@@ -67,7 +72,21 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         nextRepeatCount = repeatCount + 1
                     )
                 }
+
+                ReminderNotificationHelper.showPersistentDoseNotification(
+                    context = context,
+                    item = details.item,
+                    slotId = slotId,
+                    epochDay = epochDay,
+                    minuteOfDay = minuteOfDay,
+                    dosageAmount = dosageAmount,
+                    repeatCount = repeatCount,
+                    prefs = prefs
+                )
             } finally {
+                if (wakeLock.isHeld) {
+                    runCatching { wakeLock.release() }
+                }
                 pendingResult.finish()
             }
         }

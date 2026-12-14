@@ -117,6 +117,17 @@ object DateTimeUtils {
         else -> ""
     }
 
+    fun dayFullName(index: Int): String = when (index) {
+        0 -> "Segunda"
+        1 -> "Terça"
+        2 -> "Quarta"
+        3 -> "Quinta"
+        4 -> "Sexta"
+        5 -> "Sábado"
+        6 -> "Domingo"
+        else -> ""
+    }
+
     fun translateChangeDirection(direction: String): String = when (direction) {
         "INITIAL" -> "INICIAL"
         "INCREASED" -> "AUMENTO"

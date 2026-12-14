@@ -80,8 +80,6 @@ fun HealthLogSheet(
     var customSymptomText by remember { mutableStateOf("") }
     var severity by remember { mutableIntStateOf(2) }
 
-    var systolicText by remember { mutableStateOf("") }
-    var diastolicText by remember { mutableStateOf("") }
     var weightText by remember { mutableStateOf("") }
     var bloodSugarText by remember { mutableStateOf("") }
     var heartRateText by remember { mutableStateOf("") }
@@ -211,31 +209,6 @@ fun HealthLogSheet(
             // Métricas de Saúde
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Métricas de Saúde (opcional)", style = MaterialTheme.typography.titleSmall, color = ChampagneGold)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedTextField(
-                        value = systolicText,
-                        onValueChange = { systolicText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("PA Sistólica") },
-                        placeholder = { Text("120") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        colors = goldFieldColors()
-                    )
-                    OutlinedTextField(
-                        value = diastolicText,
-                        onValueChange = { diastolicText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("PA Diastólica") },
-                        placeholder = { Text("80") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        colors = goldFieldColors()
-                    )
-                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -296,8 +269,8 @@ fun HealthLogSheet(
                             moodScore = moodScore,
                             symptomsCsv = selectedSymptoms.joinToString(","),
                             symptomSeverity = if (selectedSymptoms.isEmpty()) 0 else severity,
-                            systolicBp = systolicText.toIntOrNull(),
-                            diastolicBp = diastolicText.toIntOrNull(),
+                            systolicBp = null,
+                            diastolicBp = null,
                             weightKg = weightKg,
                             bloodSugarMgDl = sugarMgDl,
                             heartRateBpm = heartRateText.toIntOrNull(),

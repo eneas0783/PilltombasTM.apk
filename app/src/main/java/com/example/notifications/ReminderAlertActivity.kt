@@ -312,7 +312,7 @@ class ReminderAlertActivity : ComponentActivity() {
                                 ) {
                                     Icon(Icons.Filled.Snooze, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("REPETIR 5M")
+                                    Text("REPETIR 5 MIN")
                                 }
                             }
                         }

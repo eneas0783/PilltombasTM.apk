@@ -130,7 +130,7 @@ fun TodayScreen(
         today -> "Hoje"
         today + 1L -> "Amanhã"
         today - 1L -> "Ontem"
-        else -> DateTimeUtils.formatEpochDay(selectedEpochDay, "EEEE").replaceFirstChar { it.uppercase() }
+        else -> DateTimeUtils.dayFullName(DateTimeUtils.dayOfWeekIndex(selectedEpochDay))
     }
 
     Box(
@@ -153,16 +153,21 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text(
                             text = headingText,
-                            style = MaterialTheme.typography.displaySmall,
-                            color = ChampagneGold
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = ChampagneGold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = DateTimeUtils.formatEpochDay(selectedEpochDay, "d 'de' MMMM 'de' yyyy"),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = WarmSilverText
+                            color = WarmSilverText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Row(
@@ -229,20 +234,26 @@ fun TodayScreen(
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .widthIn(min = 56.dp)
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = if (isToday) "HOJE" else DateTimeUtils.formatEpochDay(day, "EEE").replace(".", "").uppercase(),
+                                    text = if (isToday) "HOJE" else DateTimeUtils.dayShortName(DateTimeUtils.dayOfWeekIndex(day)).uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isSelected) ChampagneGold else MutedAshText
+                                    color = if (isSelected) ChampagneGold else MutedAshText,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = DateTimeUtils.formatEpochDay(day, "d"),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) IvoryText else WarmSilverText
+                                    color = if (isSelected) IvoryText else WarmSilverText,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }

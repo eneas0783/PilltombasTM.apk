@@ -49,6 +49,7 @@ import com.example.data.local.DurationType
 import com.example.data.local.ItemKind
 import com.example.data.local.MedTaskEntity
 import com.example.data.local.MedTaskWithDetails
+import com.example.data.local.ScheduleType
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.StatusPillChip
@@ -109,7 +110,7 @@ fun MedsTasksScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            item(key = "meds_header") {
                 Text(
                     text = "Remédios e Tarefas",
                     style = MaterialTheme.typography.displaySmall,
@@ -123,7 +124,7 @@ fun MedsTasksScreen(
             }
 
             // Chips de Filtro
-            item {
+            item(key = "meds_filters") {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -148,7 +149,7 @@ fun MedsTasksScreen(
             }
 
             // Botões Rápidos de Adição
-            item {
+            item(key = "meds_quick_add") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -185,7 +186,7 @@ fun MedsTasksScreen(
             }
 
             if (filteredItems.isEmpty()) {
-                item {
+                item(key = "meds_empty") {
                     EmptyStatePanel(
                         title = if (filter == MedsFilter.ALERTS) "Sem Alertas de Reposição" else "Nenhum Cadastro Ainda",
                         subtitle = if (filter == MedsFilter.ALERTS) {
@@ -199,7 +200,7 @@ fun MedsTasksScreen(
                     )
                 }
             } else {
-                items(filteredItems, key = { it.item.id }) { details ->
+                items(filteredItems, key = { "med_${it.item.id}" }) { details ->
                     val item = details.item
                     val lowStock = isLowStock(item)
                     val expSoon = isExpiringSoon(item)
@@ -274,7 +275,7 @@ fun MedsTasksScreen(
                         }
 
                         // Indicador de duração
-                        val durLabel = if (item.scheduleType == com.example.data.local.ScheduleType.ONE_TIME) {
+                        val durLabel = if (item.scheduleType == ScheduleType.ONE_TIME) {
                             "Evento único em ${DateTimeUtils.formatEpochDay(item.startDateEpochDay, "d 'de' MMM 'de' yyyy")}"
                         } else {
                             val baseDur = when (item.durationType) {
@@ -297,7 +298,7 @@ fun MedsTasksScreen(
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = if (item.scheduleType == com.example.data.local.ScheduleType.ONE_TIME) {
+                            text = if (item.scheduleType == ScheduleType.ONE_TIME) {
                                 "$durLabel • Toque para detalhes e edição"
                             } else {
                                 "Duração: $durLabel • Toque para histórico e edição"
@@ -310,8 +311,13 @@ fun MedsTasksScreen(
                         if (item.kind == ItemKind.MEDICATION && item.trackStock) {
                             Spacer(Modifier.height(12.dp))
                             val denom = (item.refillThreshold * 4.0).coerceAtLeast(item.stockCount).coerceAtLeast(1.0)
+                            val stockFraction = if (denom.isFinite() && item.stockCount.isFinite()) {
+                                (item.stockCount / denom).toFloat().coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
                             LinearProgressIndicator(
-                                progress = { (item.stockCount / denom).toFloat().coerceIn(0f, 1f) },
+                                progress = { stockFraction },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp),
@@ -348,7 +354,7 @@ fun MedsTasksScreen(
 
             // Seção de Histórico Recente de Alterações de Dosagem
             if (dosageChanges.isNotEmpty()) {
-                item {
+                item(key = "meds_history_header") {
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.History, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
@@ -360,7 +366,7 @@ fun MedsTasksScreen(
                         )
                     }
                 }
-                items(dosageChanges.take(8), key = { it.id }) { ch ->
+                items(dosageChanges.take(8), key = { "chg_${it.id}" }) { ch ->
                     LuxuryCard(containerColor = ObsidianCardElevated) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),

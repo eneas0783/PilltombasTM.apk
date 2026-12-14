@@ -54,7 +54,6 @@ import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberRefill
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.CrimsonSkip
-import com.example.ui.theme.CyanMetric
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldTaken
 import com.example.ui.theme.ImperialGold
@@ -69,7 +68,6 @@ import com.example.util.DateTimeUtils
 import java.util.Locale
 
 private enum class MetricChartTab(val label: String) {
-    BP("Pressão Arterial"),
     WEIGHT("Peso"),
     SUGAR("Glicemia"),
     MOOD("Humor")
@@ -86,7 +84,7 @@ fun HealthDiaryScreen(
     onOpenNewEntry: () -> Unit,
     onDeleteEntry: (Long) -> Unit
 ) {
-    var selectedMetric by remember { mutableStateOf(MetricChartTab.BP) }
+    var selectedMetric by remember { mutableStateOf(MetricChartTab.WEIGHT) }
     var daysRange by remember { mutableIntStateOf(30) }
 
     val filteredEntries = remember(entries, daysRange) {
@@ -101,14 +99,6 @@ fun HealthDiaryScreen(
 
     val chartPoints = remember(chronoEntries, selectedMetric, usePounds, useMmolL) {
         when (selectedMetric) {
-            MetricChartTab.BP -> chronoEntries.filter { it.systolicBp != null && it.diastolicBp != null }.map {
-                ChartDataPoint(
-                    label = DateTimeUtils.formatMillis(it.recordedAtMillis, "d 'de' MMM, HH:mm"),
-                    primaryValue = it.systolicBp!!.toFloat(),
-                    secondaryValue = it.diastolicBp!!.toFloat(),
-                    tooltipText = "${it.systolicBp}/${it.diastolicBp} mmHg"
-                )
-            }
             MetricChartTab.WEIGHT -> chronoEntries.filter { it.weightKg != null }.map {
                 val factor = if (usePounds) 2.20462 else 1.0
                 val unit = if (usePounds) "lb" else "kg"
@@ -223,7 +213,6 @@ fun HealthDiaryScreen(
             // Gráfico Interativo de Tendências
             item {
                 val (unitLbl, primCol, secCol, pLeg, sLeg) = when (selectedMetric) {
-                    MetricChartTab.BP -> ChartMeta("mmHg", ImperialGold, CyanMetric, "Sistólica", "Diastólica")
                     MetricChartTab.WEIGHT -> ChartMeta(if (usePounds) "lb" else "kg", ChampagneGold, null, "Peso", "")
                     MetricChartTab.SUGAR -> ChartMeta(if (useMmolL) "mmol/L" else "mg/dL", VioletMetric, null, "Glicemia", "")
                     MetricChartTab.MOOD -> ChartMeta("1 (Muito ruim) – 5 (Ótimo)", EmeraldTaken, null, "Humor", "")
@@ -245,7 +234,7 @@ fun HealthDiaryScreen(
                 item {
                     EmptyStatePanel(
                         title = "Nenhum Registro no Diário",
-                        subtitle = "Registre humor diário, sintomas, pressão arterial, peso e glicemia para acompanhar gráficos e gerar relatórios médicos.",
+                        subtitle = "Registre humor diário, sintomas, peso e glicemia para acompanhar seus gráficos e evolução.",
                         ctaLabel = "+ Registrar no Diário",
                         ctaTestTag = "empty_diary_log_button",
                         onCtaClick = onOpenNewEntry
@@ -259,7 +248,7 @@ fun HealthDiaryScreen(
                         color = ChampagneGold
                     )
                 }
-                items(filteredEntries, key = { it.id }) { entry ->
+                items(filteredEntries, key = { "diary_${it.id}" }) { entry ->
                     HealthEntryCard(
                         entry = entry,
                         usePounds = usePounds,
@@ -364,9 +353,6 @@ private fun HealthEntryCard(
         }
 
         val metricPills = buildList {
-            if (entry.systolicBp != null && entry.diastolicBp != null) {
-                add("PA ${entry.systolicBp}/${entry.diastolicBp} mmHg")
-            }
             entry.weightKg?.let { kg ->
                 val v = if (usePounds) kg * 2.20462 else kg
                 val u = if (usePounds) "lb" else "kg"

@@ -23,12 +23,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Settings
@@ -79,7 +77,6 @@ import com.example.ui.components.GoldCapsuleBadge
 import com.example.ui.components.HealthLogSheet
 import com.example.ui.components.MedDetailSheet
 import com.example.ui.components.MedTaskFormSheet
-import com.example.ui.screens.DoctorSummaryScreen
 import com.example.ui.screens.HealthDiaryScreen
 import com.example.ui.screens.MedsTasksScreen
 import com.example.ui.screens.SettingsBackupScreen
@@ -99,7 +96,6 @@ import java.util.Locale
 const val ROUTE_TODAY = "today"
 const val ROUTE_MEDS_TASKS = "meds_tasks"
 const val ROUTE_HEALTH_DIARY = "health_diary"
-const val ROUTE_DOCTOR_SUMMARY = "doctor_summary"
 const val ROUTE_SETTINGS = "settings"
 
 private data class NavTab(
@@ -114,7 +110,6 @@ private val APP_TABS = listOf(
     NavTab(ROUTE_TODAY, "Hoje", Icons.Filled.Today, Icons.Outlined.Today, "nav_today"),
     NavTab(ROUTE_MEDS_TASKS, "Remédios e Tarefas", Icons.Filled.Medication, Icons.Outlined.Medication, "nav_meds"),
     NavTab(ROUTE_HEALTH_DIARY, "Diário de Saúde", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart, "nav_diary"),
-    NavTab(ROUTE_DOCTOR_SUMMARY, "Resumo Médico", Icons.Filled.Description, Icons.Outlined.Description, "nav_doctor"),
     NavTab(ROUTE_SETTINGS, "Configurações e Backup", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
 )
 
@@ -158,7 +153,6 @@ fun PilltombasApp(
     val dosageChanges by viewModel.allDosageChanges.collectAsStateWithLifecycle()
     val healthEntries by viewModel.allHealthEntries.collectAsStateWithLifecycle()
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
-    val doctorReportState by viewModel.doctorReportState.collectAsStateWithLifecycle()
     val backupMessage by viewModel.backupMessage.collectAsStateWithLifecycle()
     val pendingRestore by viewModel.pendingRestorePayload.collectAsStateWithLifecycle()
 
@@ -399,13 +393,6 @@ fun PilltombasApp(
                                 useMmolL = preferences.useMmolL,
                                 onOpenNewEntry = { showHealthLogSheet = true },
                                 onDeleteEntry = { viewModel.deleteHealthEntry(it) }
-                            )
-                        }
-
-                        composable(ROUTE_DOCTOR_SUMMARY) {
-                            DoctorSummaryScreen(
-                                reportState = doctorReportState,
-                                onGenerateReport = { days -> viewModel.generateDoctorReport(days) }
                             )
                         }
 

@@ -45,6 +45,25 @@ object ReminderScheduler {
         }
     }
 
+    fun hasPendingDoseAlarm(
+        context: Context,
+        itemId: Long,
+        slotId: Long,
+        epochDay: Long,
+        minuteOfDay: Int
+    ): Boolean {
+        val reqCode = requestCodeFor(itemId, slotId, epochDay, minuteOfDay)
+        val intent = Intent(context, ReminderAlarmReceiver::class.java).apply {
+            action = ReminderConstants.ACTION_FIRE_REMINDER
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) != null
+    }
+
     suspend fun rescheduleAllUpcoming(context: Context) {
         val db = AppDatabase.getInstance(context)
         val repo = PilltombasRepository(db)
@@ -70,11 +89,23 @@ object ReminderScheduler {
                 }
                 if (scheduledCount >= 180) break
                 val triggerAt = DateTimeUtils.epochDayAndMinuteToMillis(day, instance.scheduledMinuteOfDay)
-                // Agenda instâncias futuras (ou dentro de 1 min de tolerância) sem disparar enxurrada de horários passados
+                val alreadyPending = hasPendingDoseAlarm(
+                    context = context,
+                    itemId = instance.item.id,
+                    slotId = instance.slotId,
+                    epochDay = day,
+                    minuteOfDay = instance.scheduledMinuteOfDay
+                )
+                // Se um alarme de repetição de 5 min já estiver armado para uma dose recente, não sobrescrever repeatCount
+                if (alreadyPending && triggerAt <= nowMillis) {
+                    scheduledCount++
+                    continue
+                }
+                // Agenda instâncias futuras (ou dentro de 1 min de tolerância) sem disparar enxurrada de horários antigos
                 if (triggerAt >= nowMillis - 60_000L) {
                     scheduleDoseAlarmAt(
                         context = context,
-                        triggerAtMillis = maxOf(triggerAt, nowMillis + 2_000L),
+                        triggerAtMillis = maxOf(triggerAt, nowMillis + 1_000L),
                         itemId = instance.item.id,
                         slotId = instance.slotId,
                         epochDay = day,
@@ -118,18 +149,22 @@ object ReminderScheduler {
         )
 
         if (canScheduleExactAlarms(context)) {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAtMillis,
-                pendingIntent
-            )
-        } else {
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAtMillis,
-                pendingIntent
-            )
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+                return
+            } catch (_: SecurityException) {
+                // Fallback abaixo caso a permissão de alarme exato seja revogada em tempo de execução
+            }
         }
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            triggerAtMillis,
+            pendingIntent
+        )
     }
 
     fun scheduleRepeatInMinutes(
@@ -140,10 +175,11 @@ object ReminderScheduler {
         epochDay: Long,
         minuteOfDay: Int,
         dosageAmount: Double,
-        nextRepeatCount: Int
+        nextRepeatCount: Int,
+        nowMillis: Long = System.currentTimeMillis()
     ) {
         if (repeatMinutes <= 0) return
-        val triggerAt = System.currentTimeMillis() + repeatMinutes * 60_000L
+        val triggerAt = nowMillis + repeatMinutes * 60_000L
         scheduleDoseAlarmAt(
             context = context,
             triggerAtMillis = triggerAt,

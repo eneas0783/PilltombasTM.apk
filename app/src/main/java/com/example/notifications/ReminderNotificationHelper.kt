@@ -166,6 +166,8 @@ object ReminderNotificationHelper {
                 NotificationCompat.BigTextStyle()
                     .bigText("$timeText • $doseText\n$instructions$repeatBadge")
             )
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -191,7 +193,12 @@ object ReminderNotificationHelper {
         }
 
         try {
-            NotificationManagerCompat.from(context).notify(notifId, builder.build())
+            val notifManager = NotificationManagerCompat.from(context)
+            if (repeatCount > 0) {
+                // Cancela a notificação anterior antes de republicar para garantir novo som/vibração/alerta a cada 5 min
+                notifManager.cancel(notifId)
+            }
+            notifManager.notify(notifId, builder.build())
         } catch (_: SecurityException) {
             // Permissão POST_NOTIFICATIONS ainda não concedida no Android 13+
         }

@@ -485,9 +485,10 @@ fun MedTaskFormSheet(
                 }
 
                 if (scheduleType == ScheduleType.SPECIFIC_DAYS) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         for (dow in 0..6) {
                             val active = (daysMask and (1 shl dow)) != 0
@@ -497,7 +498,13 @@ fun MedTaskFormSheet(
                                     val next = daysMask xor (1 shl dow)
                                     if (next != 0) daysMask = next
                                 },
-                                label = { Text(DateTimeUtils.dayShortName(dow).take(3)) },
+                                label = {
+                                    Text(
+                                        text = DateTimeUtils.dayShortName(dow),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                },
                                 colors = goldChipColors(),
                                 border = goldChipBorder(active)
                             )

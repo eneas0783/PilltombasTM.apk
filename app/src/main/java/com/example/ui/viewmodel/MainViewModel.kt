@@ -4,10 +4,6 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ai.DoctorReportGenerator
-import com.example.ai.DoctorReportInput
-import com.example.ai.DoctorReportResult
-import com.example.ai.PlaceholderDoctorReportGenerator
 import com.example.data.local.AppDatabase
 import com.example.data.local.AppPreferences
 import com.example.data.local.BackupManager
@@ -36,13 +32,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-sealed interface DoctorReportUiState {
-    data object Idle : DoctorReportUiState
-    data object Loading : DoctorReportUiState
-    data class Ready(val report: DoctorReportResult) : DoctorReportUiState
-    data class Error(val message: String) : DoctorReportUiState
-}
-
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val appContext = application.applicationContext
@@ -50,7 +39,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = PilltombasRepository(database)
     private val prefsRepo = UserPreferencesRepository(appContext)
     private val backupManager = BackupManager(appContext, database, prefsRepo)
-    private val reportGenerator: DoctorReportGenerator = PlaceholderDoctorReportGenerator()
 
     private val _selectedDateEpochDay = MutableStateFlow(DateTimeUtils.todayEpochDay())
     val selectedDateEpochDay: StateFlow<Long> = _selectedDateEpochDay.asStateFlow()
@@ -117,9 +105,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
-
-    private val _doctorReportState = MutableStateFlow<DoctorReportUiState>(DoctorReportUiState.Idle)
-    val doctorReportState: StateFlow<DoctorReportUiState> = _doctorReportState.asStateFlow()
 
     private val _backupMessage = MutableStateFlow<String?>(null)
     val backupMessage: StateFlow<String?> = _backupMessage.asStateFlow()
@@ -266,40 +251,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteHealthEntry(id: Long) {
         viewModelScope.launch {
             repository.deleteHealthEntry(id)
-        }
-    }
-
-    fun generateDoctorReport(daysWindow: Int) {
-        viewModelScope.launch {
-            _doctorReportState.value = DoctorReportUiState.Loading
-            try {
-                val endDay = DateTimeUtils.todayEpochDay()
-                val startDay = endDay - (daysWindow - 1).coerceAtLeast(0)
-                val items = allItemsWithDetails.value
-                val events = repository.getEventsInRange(startDay, endDay)
-                val changes = allDosageChanges.value
-                val health = repository.getHealthEntriesInRange(startDay, endDay)
-                val prefs = preferences.value
-
-                val result = reportGenerator.generateReport(
-                    DoctorReportInput(
-                        daysWindow = daysWindow,
-                        startEpochDay = startDay,
-                        endEpochDay = endDay,
-                        items = items,
-                        events = events,
-                        dosageChanges = changes,
-                        healthEntries = health,
-                        usePounds = prefs.usePounds,
-                        useMmolL = prefs.useMmolL
-                    )
-                )
-                _doctorReportState.value = DoctorReportUiState.Ready(result)
-            } catch (e: Exception) {
-                _doctorReportState.value = DoctorReportUiState.Error(
-                    e.localizedMessage ?: "Falha ao compilar o resumo médico."
-                )
-            }
         }
     }
 

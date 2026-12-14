@@ -1,15 +1,10 @@
 package com.example
 
-import com.example.ai.DoctorReportInput
-import com.example.ai.PlaceholderDoctorReportGenerator
+import com.example.data.local.AppPreferences
 import com.example.data.local.BackupSettingsDto
-import com.example.data.local.DosageChangeEntity
-import com.example.data.local.DoseEventEntity
-import com.example.data.local.DoseStatus
 import com.example.data.local.DurationType
 import com.example.data.local.ExcludedOccurrenceBackupDto
 import com.example.data.local.ExcludedOccurrenceEntity
-import com.example.data.local.HealthDiaryEntity
 import com.example.data.local.ItemKind
 import com.example.data.local.MedTaskBackupDto
 import com.example.data.local.MedTaskEntity
@@ -18,12 +13,13 @@ import com.example.data.local.PilltombasBackupPayload
 import com.example.data.local.ScheduleSlotEntity
 import com.example.data.local.ScheduleType
 import com.example.data.repository.PilltombasRepository
+import com.example.notifications.ReminderScheduler
 import com.example.util.DateTimeUtils
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -125,87 +121,27 @@ class PilltombasUnitTest {
             excludedDates = listOf(ExcludedOccurrenceEntity(id = 1L, itemId = 20L, excludedEpochDay = futureStart + 1L))
         )
 
-        // Antes da data de início não aparece
         assertTrue(PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), today).isEmpty())
-        // Na data de início aparece
         assertEquals(1, PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), futureStart).size)
-        // Na data excluída não aparece, mantendo o dia seguinte intacto
         assertTrue(PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), futureStart + 1L).isEmpty())
         assertEquals(1, PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), futureStart + 2L).size)
-        // Após os 5 dias termina automaticamente
         assertTrue(PilltombasRepository.expandScheduleForDay(listOf(details), emptyList(), futureStart + 5L).isEmpty())
     }
 
     @Test
-    fun doctorReportPlaceholderGeneratesMetrics() = runTest {
-        val today = DateTimeUtils.todayEpochDay()
-        val med = MedTaskEntity(
-            id = 1L,
-            name = "Vitamin D3",
-            kind = ItemKind.MEDICATION,
-            unit = "drops",
-            defaultDosageAmount = 4.0,
-            intakeInstructions = "With breakfast",
-            startDateEpochDay = today - 5,
-            stockCount = 3.0,
-            refillThreshold = 5.0
-        )
-        val details = MedTaskWithDetails(
-            item = med,
-            slots = listOf(ScheduleSlotEntity(id = 10L, itemId = 1L, minuteOfDay = 8 * 60, dosageAmount = 4.0)),
-            dosageChanges = listOf(
-                DosageChangeEntity(
-                    id = 1L,
-                    itemId = 1L,
-                    itemNameSnapshot = "Vitamin D3",
-                    previousSummary = "2 drops/day",
-                    newSummary = "4 drops/day",
-                    changeDirection = "INCREASED",
-                    reason = "Winter boost",
-                    changedAtMillis = System.currentTimeMillis()
-                )
-            )
-        )
-        val events = listOf(
-            DoseEventEntity(1L, 1L, 10L, today, 8 * 60, 4.0, "drops", DoseStatus.TAKEN),
-            DoseEventEntity(2L, 1L, 10L, today - 1, 8 * 60, 4.0, "drops", DoseStatus.SKIPPED)
-        )
-        val health = listOf(
-            HealthDiaryEntity(
-                id = 1L,
-                dateEpochDay = today,
-                moodScore = 4,
-                symptomsCsv = "Fatigue",
-                symptomSeverity = 2,
-                systolicBp = 122,
-                diastolicBp = 78,
-                weightKg = 70.0,
-                bloodSugarMgDl = 95.0
-            )
-        )
+    fun weekdayLabelsAndDefaultRepeatAlarmSettingsArePtBrAndFiveMinutes() {
+        val shortDays = (0..6).map { DateTimeUtils.dayShortName(it) }
+        assertEquals(listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"), shortDays)
 
-        val report = PlaceholderDoctorReportGenerator().generateReport(
-            DoctorReportInput(
-                daysWindow = 30,
-                startEpochDay = today - 29,
-                endEpochDay = today,
-                items = listOf(details),
-                events = events,
-                dosageChanges = details.dosageChanges,
-                healthEntries = health,
-                usePounds = false,
-                useMmolL = false
-            )
-        )
-        assertTrue(report.isPlaceholderMode)
-        assertEquals(50, report.adherencePercent)
-        assertEquals(1, report.totalTaken)
-        assertEquals(1, report.totalSkipped)
-        assertTrue(report.markdownExport.contains("Vitamin D3"))
-        assertTrue(report.markdownExport.contains("122/78"))
-        assertTrue(report.markdownExport.contains("Relatório Médico Pilltombas"))
-        assertTrue(report.markdownExport.contains("[AUMENTO]"))
-        assertEquals("INICIAL", DateTimeUtils.translateChangeDirection("INITIAL"))
-        assertEquals("REDUÇÃO", DateTimeUtils.translateChangeDirection("DECREASED"))
+        val fullDays = (0..6).map { DateTimeUtils.dayFullName(it) }
+        assertEquals(listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"), fullDays)
+
+        val defaults = AppPreferences()
+        assertEquals(5, defaults.repeatIntervalMinutes)
+        assertTrue(defaults.persistentLockScreenEnabled)
+
+        val codeA = ReminderScheduler.requestCodeFor(1L, 10L, 20000L, 480)
+        val codeB = ReminderScheduler.requestCodeFor(1L, 10L, 20001L, 480)
+        assertNotEquals(codeA, codeB)
     }
 }
