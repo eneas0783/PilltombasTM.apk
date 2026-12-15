@@ -462,5 +462,31 @@ class PilltombasRepository(private val database: AppDatabase) {
             item.durationType == DurationType.FOR_X_DAYS -> item.startDateEpochDay + ((item.durationDays ?: 1).coerceAtLeast(1) - 1)
             else -> item.endDateEpochDay
         }
+
+        fun collectOverdueInstances(
+            itemsWithDetails: List<MedTaskWithDetails>,
+            allEvents: List<DoseEventEntity>,
+            todayEpochDay: Long,
+            lookbackDays: Long = 30L
+        ): List<ScheduledDoseInstance> {
+            val activeItems = itemsWithDetails.filter { it.item.isActive }
+            if (activeItems.isEmpty()) return emptyList()
+            val earliestStart = activeItems.minOf { it.item.startDateEpochDay }
+            val windowStart = maxOf(earliestStart, todayEpochDay - lookbackDays)
+            if (windowStart >= todayEpochDay) return emptyList()
+
+            val eventsByDay = allEvents.groupBy { it.scheduledDateEpochDay }
+            val overdue = mutableListOf<ScheduledDoseInstance>()
+            for (day in (todayEpochDay - 1L) downTo windowStart) {
+                val dayEvents = eventsByDay[day].orEmpty()
+                val dayInstances = expandScheduleForDay(activeItems, dayEvents, day)
+                for (instance in dayInstances) {
+                    if (!instance.isTaken) {
+                        overdue.add(instance)
+                    }
+                }
+            }
+            return overdue
+        }
     }
 }

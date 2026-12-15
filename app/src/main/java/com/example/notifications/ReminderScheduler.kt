@@ -77,7 +77,7 @@ object ReminderScheduler {
             val events = repo.getEventsInRange(day, day)
             val instances = repo.expandScheduleForDay(allActive, events, day)
             for (instance in instances) {
-                if (instance.isHandled) {
+                if (instance.isTaken) {
                     cancelDoseAlarmAndNotification(
                         context = context,
                         itemId = instance.item.id,
@@ -96,7 +96,7 @@ object ReminderScheduler {
                     epochDay = day,
                     minuteOfDay = instance.scheduledMinuteOfDay
                 )
-                // Se um alarme de repetição de 5 min já estiver armado para uma dose recente, não sobrescrever repeatCount
+                // Se um alarme de repetição de 5 min já estiver armado para uma dose pendente/pulada, não sobrescrever repeatCount
                 if (alreadyPending && triggerAt <= nowMillis) {
                     scheduledCount++
                     continue
@@ -148,23 +148,49 @@ object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val showAppIntent = Intent(context, com.example.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val showPendingIntent = PendingIntent.getActivity(
+            context,
+            reqCode + 2_000_000,
+            showAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         if (canScheduleExactAlarms(context)) {
             try {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAtMillis, showPendingIntent),
                     pendingIntent
                 )
                 return
             } catch (_: SecurityException) {
-                // Fallback abaixo caso a permissão de alarme exato seja revogada em tempo de execução
+                try {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                    return
+                } catch (_: SecurityException) {
+                    // Fallback abaixo
+                }
             }
         }
-        alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerAtMillis,
-            pendingIntent
-        )
+        try {
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
+        } catch (_: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
+        }
     }
 
     fun scheduleRepeatInMinutes(

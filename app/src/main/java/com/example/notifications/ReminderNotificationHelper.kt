@@ -34,7 +34,7 @@ object ReminderNotificationHelper {
             "Alarmes Persistentes de Doses e Tarefas",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Alertas prioritários na tela de bloqueio que repetem a cada 5 minutos até serem marcados como Tomado ou Pular."
+            description = "Alertas prioritários na tela de bloqueio que repetem a cada 5 minutos até serem marcados como Concluído."
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 350, 180, 350)
@@ -155,7 +155,7 @@ object ReminderNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val takenActionLabel = if (item.kind == ItemKind.MEDICATION) "✓ Tomado" else "✓ Concluído"
+        val takenActionLabel = "✓ Concluído"
 
         val builder = NotificationCompat.Builder(context, CHANNEL_DOSE_ALARMS)
             .setSmallIcon(R.drawable.ic_pill_notification)
@@ -171,7 +171,7 @@ object ReminderNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setOngoing(prefs.persistentLockScreenEnabled)
+            .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(false)
             .setContentIntent(openPending)

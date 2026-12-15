@@ -96,8 +96,11 @@ fun TodayScreen(
     takenCount: Int,
     totalCount: Int,
     alertItems: List<MedTaskEntity>,
+    overdueItems: List<ScheduledDoseInstance>,
     onSelectDay: (Long) -> Unit,
     onMarkStatus: (ScheduledDoseInstance, DoseStatus) -> Unit,
+    onCompleteOverdue: (ScheduledDoseInstance) -> Unit,
+    onExcludeOverdue: (ScheduledDoseInstance) -> Unit,
     onUndo: (ScheduledDoseInstance) -> Unit,
     onOpenNewForm: () -> Unit,
     onOpenDetails: (Long) -> Unit,
@@ -212,6 +215,17 @@ fun TodayScreen(
                 }
             }
 
+            // Alerta persistente no topo para itens pendentes ou pulados de dias anteriores
+            if (overdueItems.isNotEmpty()) {
+                item(key = "today_overdue_alert") {
+                    OverdueItemsAlertCard(
+                        overdueItems = overdueItems,
+                        onComplete = onCompleteOverdue,
+                        onExclude = onExcludeOverdue
+                    )
+                }
+            }
+
             // Faixa contínua de datas (inclui próximas semanas automaticamente)
             item {
                 LazyRow(
@@ -281,7 +295,7 @@ fun TodayScreen(
                                     totalCount == 0 -> "Nenhuma dose ou tarefa agendada para esta data."
                                     pendingCount == 0 && takenCount == totalCount -> "Todos os itens agendados foram concluídos."
                                     isFutureDay -> "$totalCount item(ns) programado(s) para esta data."
-                                    else -> "$pendingCount pendente(s) · $takenCount tomado(s) · $skippedCount pulado(s)"
+                                    else -> "$pendingCount pendente(s) · $takenCount concluído(s) · $skippedCount pulado(s)"
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = WarmSilverText
@@ -289,7 +303,7 @@ fun TodayScreen(
                             Spacer(Modifier.height(10.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StatusPillChip(
-                                    text = "TOMADOS: $takenCount",
+                                    text = "CONCLUÍDOS: $takenCount",
                                     textColor = EmeraldTaken,
                                     containerColor = EmeraldContainer
                                 )
@@ -586,7 +600,7 @@ private fun TimelineDoseCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (instance.isTaken) {
                     StatusPillChip(
-                        if (item.kind == ItemKind.MEDICATION) "TOMADO" else "CONCLUÍDO",
+                        "CONCLUÍDO",
                         EmeraldTaken,
                         EmeraldContainer
                     )
@@ -656,7 +670,7 @@ private fun TimelineDoseCard(
                     Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (item.kind == ItemKind.MEDICATION) "Tomado" else "Concluído",
+                        text = "Concluído",
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -696,6 +710,136 @@ private fun TimelineDoseCard(
                     Icon(Icons.Filled.Undo, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("Desfazer", color = ChampagneGold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverdueItemsAlertCard(
+    overdueItems: List<ScheduledDoseInstance>,
+    onComplete: (ScheduledDoseInstance) -> Unit,
+    onExclude: (ScheduledDoseInstance) -> Unit
+) {
+    LuxuryCard(
+        borderColor = CrimsonSkip.copy(alpha = 0.75f),
+        containerColor = CrimsonContainer.copy(alpha = 0.45f)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("overdue_alert_card"),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.WarningAmber,
+                    contentDescription = "Alerta de pendências anteriores",
+                    tint = CrimsonSkip
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Pendências de Dias Anteriores (${overdueItems.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = IvoryText,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Itens pendentes ou pulados permanecem visíveis até você concluir ou excluir.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WarmSilverText
+                    )
+                }
+            }
+
+            overdueItems.forEach { instance ->
+                val item = instance.item
+                val dateTimeLabel = "${DateTimeUtils.formatEpochDay(instance.scheduledDateEpochDay, "dd/MM")} às ${DateTimeUtils.formatMinuteOfDay(instance.scheduledMinuteOfDay)}"
+                val doseInfo = if (item.kind == ItemKind.MEDICATION) {
+                    "${DateTimeUtils.formatDosage(instance.dosageAmount)} ${item.unit}"
+                } else {
+                    "Tarefa"
+                }
+
+                Surface(
+                    color = ObsidianCard,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, ObsidianOutline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("overdue_item_${item.id}_${instance.scheduledDateEpochDay}_${instance.scheduledMinuteOfDay}")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = IvoryText,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "$dateTimeLabel · $doseInfo",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ChampagneGold.copy(alpha = 0.9f)
+                                )
+                            }
+                            StatusPillChip(
+                                text = if (instance.isSkipped) "PULADO" else "PENDENTE",
+                                textColor = if (instance.isSkipped) CrimsonSkip else AmberRefill,
+                                containerColor = if (instance.isSkipped) CrimsonContainer else AmberContainer
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = { onComplete(instance) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("overdue_complete_${item.id}_${instance.scheduledDateEpochDay}_${instance.scheduledMinuteOfDay}"),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ImperialGold,
+                                    contentColor = PureBlack
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Concluir", fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = { onExclude(instance) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("overdue_exclude_${item.id}_${instance.scheduledDateEpochDay}_${instance.scheduledMinuteOfDay}"),
+                                border = BorderStroke(1.dp, CrimsonSkip.copy(alpha = 0.6f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = CrimsonSkip),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Filled.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Excluir")
+                            }
+                        }
+                    }
                 }
             }
         }

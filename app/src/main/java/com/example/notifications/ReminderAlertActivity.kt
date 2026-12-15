@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.data.local.AppDatabase
 import com.example.data.local.DoseStatus
+import com.example.data.local.UserPreferencesRepository
 import com.example.data.repository.PilltombasRepository
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.CrimsonSkip
@@ -273,7 +274,7 @@ class ReminderAlertActivity : ComponentActivity() {
                                 Icon(Icons.Filled.Check, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (isMedication) "MARCAR COMO TOMADO" else "CONCLUIR TAREFA",
+                                    text = "MARCAR COMO CONCLUÍDO",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -347,9 +348,29 @@ class ReminderAlertActivity : ComponentActivity() {
                     status = status,
                     note = "Respondido pelo alarme na tela de bloqueio"
                 )
-                ReminderScheduler.cancelDoseAlarmAndNotification(
-                    applicationContext, itemId, slotId, epochDay, minuteOfDay
-                )
+                if (status == DoseStatus.TAKEN) {
+                    ReminderScheduler.cancelDoseAlarmAndNotification(
+                        applicationContext, itemId, slotId, epochDay, minuteOfDay
+                    )
+                } else if (!ReminderScheduler.hasPendingDoseAlarm(
+                        applicationContext, itemId, slotId, epochDay, minuteOfDay
+                    )
+                ) {
+                    val repeatInterval = UserPreferencesRepository(applicationContext)
+                        .getPreferencesOnce()
+                        .repeatIntervalMinutes
+                        .takeIf { it > 0 } ?: 5
+                    ReminderScheduler.scheduleRepeatInMinutes(
+                        context = applicationContext,
+                        repeatMinutes = repeatInterval,
+                        itemId = itemId,
+                        slotId = slotId,
+                        epochDay = epochDay,
+                        minuteOfDay = minuteOfDay,
+                        dosageAmount = dosageAmount,
+                        nextRepeatCount = 1
+                    )
+                }
                 if (lowStock != null) {
                     ReminderNotificationHelper.showRefillAlertNotification(applicationContext, lowStock)
                 }

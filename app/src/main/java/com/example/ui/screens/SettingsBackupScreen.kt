@@ -1,9 +1,11 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -126,6 +128,10 @@ fun SettingsBackupScreen(
     }
 
     val exactAlarmsAllowed = ReminderScheduler.canScheduleExactAlarms(context)
+    val powerManager = remember(context) { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
+    var ignoringBatteryOptimizations by remember {
+        mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName))
+    }
 
     Box(
         modifier = Modifier
@@ -332,9 +338,49 @@ fun SettingsBackupScreen(
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = ObsidianOutlineSubtle)
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text("Otimização de Bateria em Segundo Plano", style = MaterialTheme.typography.titleSmall, color = IvoryText)
+                            Text(
+                                text = if (ignoringBatteryOptimizations) {
+                                    "Sem restrições — alarmes disparam mesmo com o app fechado"
+                                } else {
+                                    "Desative a otimização de bateria para garantir alarmes com o app fechado"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WarmSilverText
+                            )
+                        }
+                        if (ignoringBatteryOptimizations) {
+                            StatusPillChip("LIBERADO", EmeraldTaken, EmeraldContainer)
+                        } else {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                        )
+                                    }
+                                    ignoringBatteryOptimizations = powerManager.isIgnoringBatteryOptimizations(context.packageName)
+                                },
+                                border = BorderStroke(1.dp, AmberRefill.copy(alpha = 0.7f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = AmberRefill),
+                                modifier = Modifier.testTag("battery_optimization_button")
+                            ) {
+                                Text("Verificar")
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = ObsidianOutlineSubtle)
+
                     SettingSwitchRow(
                         title = "Alerta Persistente na Tela de Bloqueio",
-                        subtitle = "Permanece fixado na tela de bloqueio até você marcar Tomado ou Pular",
+                        subtitle = "Permanece fixado na tela de bloqueio até você marcar Concluído",
                         checked = preferences.persistentLockScreenEnabled,
                         onCheckedChange = onSetPersistentLockScreen
                     )
@@ -343,7 +389,7 @@ fun SettingsBackupScreen(
 
                     SettingSwitchRow(
                         title = "Sobreposição em Tela Cheia",
-                        subtitle = "Acorda a tela com o alarme dourado para marcar Tomado ou Pular",
+                        subtitle = "Acorda a tela com o alarme dourado para marcar Concluído ou Pular",
                         checked = preferences.fullScreenAlarmEnabled,
                         onCheckedChange = onSetFullScreenAlarm
                     )
@@ -356,7 +402,7 @@ fun SettingsBackupScreen(
                         color = IvoryText
                     )
                     Text(
-                        text = "Reativa o alarme automaticamente até você tocar em Tomado ou Pular",
+                        text = "Reativa o alarme automaticamente a cada 5 min até você marcar como Concluído",
                         style = MaterialTheme.typography.bodySmall,
                         color = WarmSilverText
                     )

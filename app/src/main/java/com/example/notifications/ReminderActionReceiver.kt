@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.example.data.local.AppDatabase
 import com.example.data.local.DoseStatus
+import com.example.data.local.UserPreferencesRepository
 import com.example.data.repository.PilltombasRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,13 +44,37 @@ class ReminderActionReceiver : BroadcastReceiver() {
                     note = "Respondido pela notificação na tela de bloqueio"
                 )
 
-                ReminderScheduler.cancelDoseAlarmAndNotification(
-                    context = context,
-                    itemId = itemId,
-                    slotId = slotId,
-                    epochDay = epochDay,
-                    minuteOfDay = minuteOfDay
-                )
+                if (status == DoseStatus.TAKEN) {
+                    ReminderScheduler.cancelDoseAlarmAndNotification(
+                        context = context,
+                        itemId = itemId,
+                        slotId = slotId,
+                        epochDay = epochDay,
+                        minuteOfDay = minuteOfDay
+                    )
+                } else if (!ReminderScheduler.hasPendingDoseAlarm(
+                        context = context,
+                        itemId = itemId,
+                        slotId = slotId,
+                        epochDay = epochDay,
+                        minuteOfDay = minuteOfDay
+                    )
+                ) {
+                    val repeatInterval = UserPreferencesRepository(context)
+                        .getPreferencesOnce()
+                        .repeatIntervalMinutes
+                        .takeIf { it > 0 } ?: 5
+                    ReminderScheduler.scheduleRepeatInMinutes(
+                        context = context,
+                        repeatMinutes = repeatInterval,
+                        itemId = itemId,
+                        slotId = slotId,
+                        epochDay = epochDay,
+                        minuteOfDay = minuteOfDay,
+                        dosageAmount = dosageAmount,
+                        nextRepeatCount = 1
+                    )
+                }
 
                 if (lowStockItem != null) {
                     ReminderNotificationHelper.showRefillAlertNotification(context, lowStockItem)

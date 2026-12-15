@@ -2,6 +2,8 @@ package com.example
 
 import com.example.data.local.AppPreferences
 import com.example.data.local.BackupSettingsDto
+import com.example.data.local.DoseEventEntity
+import com.example.data.local.DoseStatus
 import com.example.data.local.DurationType
 import com.example.data.local.ExcludedOccurrenceBackupDto
 import com.example.data.local.ExcludedOccurrenceEntity
@@ -143,5 +145,69 @@ class PilltombasUnitTest {
         val codeA = ReminderScheduler.requestCodeFor(1L, 10L, 20000L, 480)
         val codeB = ReminderScheduler.requestCodeFor(1L, 10L, 20001L, 480)
         assertNotEquals(codeA, codeB)
+    }
+
+    @Test
+    fun collectOverdueInstancesIncludesPendingAndSkippedFromPreviousDaysOnly() {
+        val today = DateTimeUtils.todayEpochDay()
+        val item = MedTaskEntity(
+            id = 50L,
+            name = "Ômega 3",
+            kind = ItemKind.MEDICATION,
+            unit = "cápsulas",
+            defaultDosageAmount = 1.0,
+            scheduleType = ScheduleType.DAILY,
+            durationType = DurationType.ONGOING,
+            startDateEpochDay = today - 4L
+        )
+        val slot = ScheduleSlotEntity(id = 501L, itemId = 50L, minuteOfDay = 8 * 60, dosageAmount = 1.0)
+        val details = MedTaskWithDetails(
+            item = item,
+            slots = listOf(slot),
+            dosageChanges = emptyList(),
+            // today - 3 excluded
+            excludedDates = listOf(ExcludedOccurrenceEntity(id = 1L, itemId = 50L, excludedEpochDay = today - 3L))
+        )
+
+        val events = listOf(
+            // today - 4: TAKEN -> should NOT appear
+            DoseEventEntity(
+                id = 1L,
+                itemId = 50L,
+                slotId = 501L,
+                scheduledDateEpochDay = today - 4L,
+                scheduledMinuteOfDay = 8 * 60,
+                dosageAmount = 1.0,
+                unitSnapshot = "cápsulas",
+                status = DoseStatus.TAKEN,
+                actionTimeMillis = 1000L
+            ),
+            // today - 2: SKIPPED -> SHOULD appear
+            DoseEventEntity(
+                id = 2L,
+                itemId = 50L,
+                slotId = 501L,
+                scheduledDateEpochDay = today - 2L,
+                scheduledMinuteOfDay = 8 * 60,
+                dosageAmount = 1.0,
+                unitSnapshot = "cápsulas",
+                status = DoseStatus.SKIPPED,
+                actionTimeMillis = 2000L
+            )
+            // today - 1: PENDING (no event) -> SHOULD appear
+            // today: PENDING (no event) -> should NOT appear in previous-day overdue
+        )
+
+        val overdue = PilltombasRepository.collectOverdueInstances(
+            itemsWithDetails = listOf(details),
+            allEvents = events,
+            todayEpochDay = today
+        )
+
+        assertEquals(2, overdue.size)
+        assertEquals(today - 1L, overdue[0].scheduledDateEpochDay)
+        assertFalse(overdue[0].isHandled)
+        assertEquals(today - 2L, overdue[1].scheduledDateEpochDay)
+        assertTrue(overdue[1].isSkipped)
     }
 }

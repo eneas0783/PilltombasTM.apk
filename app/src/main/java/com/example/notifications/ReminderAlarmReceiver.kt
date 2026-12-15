@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import com.example.data.local.AppDatabase
+import com.example.data.local.DoseStatus
 import com.example.data.local.UserPreferencesRepository
 import com.example.data.repository.PilltombasRepository
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +41,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 val prefsRepo = UserPreferencesRepository(context)
 
                 val existingEvent = repo.findDoseEvent(itemId, slotId, epochDay, minuteOfDay)
-                if (existingEvent != null) {
+                if (existingEvent?.status == DoseStatus.TAKEN) {
                     ReminderScheduler.cancelDoseAlarmAndNotification(
                         context, itemId, slotId, epochDay, minuteOfDay
                     )
@@ -59,11 +60,12 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
                 val prefs = prefsRepo.getPreferencesOnce()
 
-                // Agenda imediatamente o próximo disparo (padrão: 5 min) até o usuário marcar Tomado/Concluído ou Pular
-                if (prefs.repeatIntervalMinutes > 0 && repeatCount < 288) {
+                // Agenda imediatamente o próximo disparo (padrão: 5 min) até o usuário marcar Concluído
+                val repeatInterval = prefs.repeatIntervalMinutes.takeIf { it > 0 } ?: 5
+                if (repeatCount < 288) {
                     ReminderScheduler.scheduleRepeatInMinutes(
                         context = context,
-                        repeatMinutes = prefs.repeatIntervalMinutes,
+                        repeatMinutes = repeatInterval,
                         itemId = itemId,
                         slotId = slotId,
                         epochDay = epochDay,

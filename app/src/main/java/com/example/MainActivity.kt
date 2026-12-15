@@ -71,6 +71,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.data.local.DoseStatus
 import com.example.data.local.ItemKind
 import com.example.data.local.MedTaskWithDetails
 import com.example.ui.components.GoldCapsuleBadge
@@ -150,6 +151,7 @@ fun PilltombasApp(
     val adherencePair by viewModel.selectedDayAdherence.collectAsStateWithLifecycle()
     val allItems by viewModel.allItemsWithDetails.collectAsStateWithLifecycle()
     val alertItems by viewModel.alertItems.collectAsStateWithLifecycle()
+    val overdueItems by viewModel.overdueAlertInstances.collectAsStateWithLifecycle()
     val dosageChanges by viewModel.allDosageChanges.collectAsStateWithLifecycle()
     val healthEntries by viewModel.allHealthEntries.collectAsStateWithLifecycle()
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
@@ -342,8 +344,11 @@ fun PilltombasApp(
                                 takenCount = adherencePair.second.first,
                                 totalCount = adherencePair.second.second,
                                 alertItems = alertItems,
+                                overdueItems = overdueItems,
                                 onSelectDay = { viewModel.selectDay(it) },
                                 onMarkStatus = { instance, status -> viewModel.markDoseStatus(instance, status) },
+                                onCompleteOverdue = { instance -> viewModel.markDoseStatus(instance, DoseStatus.TAKEN) },
+                                onExcludeOverdue = { instance -> viewModel.excludeOverdueInstance(instance) },
                                 onUndo = { viewModel.undoDose(it) },
                                 onOpenNewForm = {
                                     editingItem = null

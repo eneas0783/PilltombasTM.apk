@@ -106,6 +106,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = emptyList()
     )
 
+    val overdueAlertInstances: StateFlow<List<ScheduledDoseInstance>> = combine(
+        allItemsWithDetails,
+        repository.allDoseEvents
+    ) { items, allEvents ->
+        PilltombasRepository.collectOverdueInstances(
+            itemsWithDetails = items,
+            allEvents = allEvents,
+            todayEpochDay = DateTimeUtils.todayEpochDay()
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
     private val _backupMessage = MutableStateFlow<String?>(null)
     val backupMessage: StateFlow<String?> = _backupMessage.asStateFlow()
 
@@ -187,15 +202,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 status = status,
                 note = note
             )
-            ReminderScheduler.cancelDoseAlarmAndNotification(
-                context = appContext,
-                itemId = instance.item.id,
-                slotId = instance.slotId,
-                epochDay = instance.scheduledDateEpochDay,
-                minuteOfDay = instance.scheduledMinuteOfDay
-            )
+            if (status == DoseStatus.TAKEN) {
+                ReminderScheduler.cancelDoseAlarmAndNotification(
+                    context = appContext,
+                    itemId = instance.item.id,
+                    slotId = instance.slotId,
+                    epochDay = instance.scheduledDateEpochDay,
+                    minuteOfDay = instance.scheduledMinuteOfDay
+                )
+            } else {
+                val today = DateTimeUtils.todayEpochDay()
+                val nowMinute = DateTimeUtils.currentMinuteOfDay()
+                if (instance.scheduledDateEpochDay == today &&
+                    instance.scheduledMinuteOfDay <= nowMinute &&
+                    !ReminderScheduler.hasPendingDoseAlarm(
+                        context = appContext,
+                        itemId = instance.item.id,
+                        slotId = instance.slotId,
+                        epochDay = instance.scheduledDateEpochDay,
+                        minuteOfDay = instance.scheduledMinuteOfDay
+                    )
+                ) {
+                    val repeatInterval = preferences.value.repeatIntervalMinutes.takeIf { it > 0 } ?: 5
+                    ReminderScheduler.scheduleRepeatInMinutes(
+                        context = appContext,
+                        repeatMinutes = repeatInterval,
+                        itemId = instance.item.id,
+                        slotId = instance.slotId,
+                        epochDay = instance.scheduledDateEpochDay,
+                        minuteOfDay = instance.scheduledMinuteOfDay,
+                        dosageAmount = instance.dosageAmount,
+                        nextRepeatCount = 1
+                    )
+                }
+            }
             if (lowStockItem != null) {
                 ReminderNotificationHelper.showRefillAlertNotification(appContext, lowStockItem)
+            }
+        }
+    }
+
+    fun excludeOverdueInstance(instance: ScheduledDoseInstance) {
+        viewModelScope.launch {
+            if (instance.item.scheduleType == ScheduleType.ONE_TIME) {
+                deleteItem(instance.item.id)
+            } else {
+                removeOccurrenceFromDate(instance.item.id, instance.scheduledDateEpochDay)
             }
         }
     }
@@ -346,7 +398,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 repeatCount = 0,
                 prefs = prefs
             )
-            _backupMessage.value = "Notificação persistente na tela de bloqueio enviada! Toque em Tomado/Pular no alerta para dispensar."
+            _backupMessage.value = "Notificação persistente na tela de bloqueio enviada! Toque em Concluído no alerta para encerrar."
         }
     }
 
