@@ -5,4 +5,20 @@
         <item name="android:statusBarColor">@color/pure_black</item>
         <item name="android:navigationBarColor">@color/pure_black</item>
     </style>
+
+    <style name="Theme.Pilltombas.SnoozeDialog" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.Pilltombas.TimePickerDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/imperial_gold</item>
+        <item name="android:colorControlActivated">@color/imperial_gold</item>
+        <item name="android:windowBackground">@color/obsidian_card</item>
+        <item name="android:textColorPrimary">@color/champagne_gold</item>
+    </style>
 </resources>

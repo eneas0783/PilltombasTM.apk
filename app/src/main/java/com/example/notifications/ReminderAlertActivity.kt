@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.Toast
 import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -50,6 +51,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -132,6 +136,7 @@ class ReminderAlertActivity : ComponentActivity() {
 
         setContent {
             PilltombasTheme {
+                var showSnoozeDialog by remember { mutableStateOf(false) }
                 val pulseTransition = rememberInfiniteTransition(label = "alarm_pulse")
                 val pulseScale by pulseTransition.animateFloat(
                     initialValue = 1f,
@@ -302,7 +307,18 @@ class ReminderAlertActivity : ComponentActivity() {
                                 }
 
                                 OutlinedButton(
-                                    onClick = { finish() },
+                                    onClick = {
+                                        if (itemId > 0L) {
+                                            ReminderScheduler.cancelDoseAlarmOnly(
+                                                this@ReminderAlertActivity,
+                                                itemId,
+                                                slotId,
+                                                epochDay,
+                                                minuteOfDay
+                                            )
+                                        }
+                                        showSnoozeDialog = true
+                                    },
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(52.dp)
@@ -313,9 +329,77 @@ class ReminderAlertActivity : ComponentActivity() {
                                 ) {
                                     Icon(Icons.Filled.Snooze, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("REPETIR 5 MIN")
+                                    Text("ADIAR")
                                 }
                             }
+                        }
+                    }
+
+                    if (showSnoozeDialog) {
+                        val doseSummary = if (isMedication) {
+                            "${DateTimeUtils.formatDosage(dosageAmount)} $unit"
+                        } else {
+                            "Tarefa Diária"
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(PureBlack.copy(alpha = 0.78f))
+                                .safeDrawingPadding()
+                                .padding(horizontal = 20.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SnoozePickerPanel(
+                                itemName = itemName,
+                                doseSummary = doseSummary,
+                                onSelectPresetMinutes = { minutes ->
+                                    val triggerAt = System.currentTimeMillis() + minutes * 60_000L
+                                    if (itemId > 0L) {
+                                        ReminderScheduler.snoozeDoseAlarmUntil(
+                                            context = applicationContext,
+                                            triggerAtMillis = triggerAt,
+                                            itemId = itemId,
+                                            slotId = slotId,
+                                            epochDay = epochDay,
+                                            minuteOfDay = minuteOfDay,
+                                            dosageAmount = dosageAmount
+                                        )
+                                    }
+                                    val formatted = DateTimeUtils.formatMillis(triggerAt, "HH:mm")
+                                    Toast.makeText(
+                                        this@ReminderAlertActivity,
+                                        "Lembrete adiado para $formatted",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    showSnoozeDialog = false
+                                    finish()
+                                },
+                                onPickSpecificClockTime = {
+                                    showNative24HourTimePicker(this@ReminderAlertActivity) { hour, minute ->
+                                        val triggerAt = ReminderScheduler.computeNextTriggerMillisForClockTime(hour, minute)
+                                        if (itemId > 0L) {
+                                            ReminderScheduler.snoozeDoseAlarmUntil(
+                                                context = applicationContext,
+                                                triggerAtMillis = triggerAt,
+                                                itemId = itemId,
+                                                slotId = slotId,
+                                                epochDay = epochDay,
+                                                minuteOfDay = minuteOfDay,
+                                                dosageAmount = dosageAmount
+                                            )
+                                        }
+                                        val formatted = DateTimeUtils.formatMillis(triggerAt, "HH:mm")
+                                        Toast.makeText(
+                                            this@ReminderAlertActivity,
+                                            "Lembrete adiado para $formatted",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        showSnoozeDialog = false
+                                        finish()
+                                    }
+                                },
+                                onDismiss = { showSnoozeDialog = false }
+                            )
                         }
                     }
                 }

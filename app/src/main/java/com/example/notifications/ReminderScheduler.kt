@@ -218,7 +218,53 @@ object ReminderScheduler {
         )
     }
 
-    fun cancelDoseAlarmAndNotification(
+    fun computeNextTriggerMillisForClockTime(
+        hourOfDay: Int,
+        minute: Int,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Long {
+        val cal = java.util.Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            set(java.util.Calendar.HOUR_OF_DAY, hourOfDay.coerceIn(0, 23))
+            set(java.util.Calendar.MINUTE, minute.coerceIn(0, 59))
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        if (cal.timeInMillis <= nowMillis) {
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }
+        return cal.timeInMillis
+    }
+
+    fun snoozeDoseAlarmUntil(
+        context: Context,
+        triggerAtMillis: Long,
+        itemId: Long,
+        slotId: Long,
+        epochDay: Long,
+        minuteOfDay: Int,
+        dosageAmount: Double
+    ) {
+        cancelDoseAlarmAndNotification(
+            context = context,
+            itemId = itemId,
+            slotId = slotId,
+            epochDay = epochDay,
+            minuteOfDay = minuteOfDay
+        )
+        scheduleDoseAlarmAt(
+            context = context,
+            triggerAtMillis = triggerAtMillis,
+            itemId = itemId,
+            slotId = slotId,
+            epochDay = epochDay,
+            minuteOfDay = minuteOfDay,
+            dosageAmount = dosageAmount,
+            repeatCount = 0
+        )
+    }
+
+    fun cancelDoseAlarmOnly(
         context: Context,
         itemId: Long,
         slotId: Long,
@@ -240,6 +286,16 @@ object ReminderScheduler {
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
         }
+    }
+
+    fun cancelDoseAlarmAndNotification(
+        context: Context,
+        itemId: Long,
+        slotId: Long,
+        epochDay: Long,
+        minuteOfDay: Int
+    ) {
+        cancelDoseAlarmOnly(context, itemId, slotId, epochDay, minuteOfDay)
         ReminderNotificationHelper.cancelNotification(context, itemId, slotId, epochDay, minuteOfDay)
     }
 

@@ -210,4 +210,27 @@ class PilltombasUnitTest {
         assertEquals(today - 2L, overdue[1].scheduledDateEpochDay)
         assertTrue(overdue[1].isSkipped)
     }
+
+    @Test
+    fun computeNextTriggerMillisForClockTimePicksTodayOrTomorrowCorrectly() {
+        val baseCal = java.util.Calendar.getInstance().apply {
+            set(2026, java.util.Calendar.DECEMBER, 16, 14, 30, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val nowMillis = baseCal.timeInMillis
+
+        // 16:45 same day -> should remain Dec 16 16:45
+        val laterTodayMillis = ReminderScheduler.computeNextTriggerMillisForClockTime(16, 45, nowMillis)
+        val laterCal = java.util.Calendar.getInstance().apply { timeInMillis = laterTodayMillis }
+        assertEquals(16, laterCal.get(java.util.Calendar.DAY_OF_MONTH))
+        assertEquals(16, laterCal.get(java.util.Calendar.HOUR_OF_DAY))
+        assertEquals(45, laterCal.get(java.util.Calendar.MINUTE))
+
+        // 09:15 already passed on Dec 16 -> should roll to Dec 17 09:15
+        val tomorrowMillis = ReminderScheduler.computeNextTriggerMillisForClockTime(9, 15, nowMillis)
+        val tomorrowCal = java.util.Calendar.getInstance().apply { timeInMillis = tomorrowMillis }
+        assertEquals(17, tomorrowCal.get(java.util.Calendar.DAY_OF_MONTH))
+        assertEquals(9, tomorrowCal.get(java.util.Calendar.HOUR_OF_DAY))
+        assertEquals(15, tomorrowCal.get(java.util.Calendar.MINUTE))
+    }
 }

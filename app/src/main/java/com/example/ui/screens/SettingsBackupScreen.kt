@@ -148,7 +148,7 @@ fun SettingsBackupScreen(
         ) {
             item {
                 Text(
-                    text = "Configurações e Backup",
+                    text = "Ajustes",
                     style = MaterialTheme.typography.displaySmall,
                     color = ChampagneGold
                 )

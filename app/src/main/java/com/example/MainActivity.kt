@@ -111,7 +111,7 @@ private val APP_TABS = listOf(
     NavTab(ROUTE_TODAY, "Hoje", Icons.Filled.Today, Icons.Outlined.Today, "nav_today"),
     NavTab(ROUTE_MEDS_TASKS, "Remédios e Tarefas", Icons.Filled.Medication, Icons.Outlined.Medication, "nav_meds"),
     NavTab(ROUTE_HEALTH_DIARY, "Diário de Saúde", Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart, "nav_diary"),
-    NavTab(ROUTE_SETTINGS, "Configurações e Backup", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
+    NavTab(ROUTE_SETTINGS, "Ajustes", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
 )
 
 class MainActivity : ComponentActivity() {

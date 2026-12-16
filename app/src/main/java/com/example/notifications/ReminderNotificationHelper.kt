@@ -155,6 +155,25 @@ object ReminderNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val snoozeIntent = Intent(context, ReminderSnoozeActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(ReminderConstants.EXTRA_ITEM_ID, item.id)
+            putExtra(ReminderConstants.EXTRA_SLOT_ID, slotId)
+            putExtra(ReminderConstants.EXTRA_EPOCH_DAY, epochDay)
+            putExtra(ReminderConstants.EXTRA_MINUTE_OF_DAY, minuteOfDay)
+            putExtra(ReminderConstants.EXTRA_DOSAGE_AMOUNT, dosageAmount)
+            putExtra(ReminderConstants.EXTRA_ITEM_NAME, item.name)
+            putExtra(ReminderConstants.EXTRA_ITEM_UNIT, item.unit)
+            putExtra(ReminderConstants.EXTRA_IS_MEDICATION, item.kind == ItemKind.MEDICATION)
+            putExtra(ReminderConstants.EXTRA_INSTRUCTIONS, instructions)
+        }
+        val snoozePending = PendingIntent.getActivity(
+            context,
+            notifId + 4_000_000,
+            snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val takenActionLabel = "✓ Concluído"
 
         val builder = NotificationCompat.Builder(context, CHANNEL_DOSE_ALARMS)
@@ -176,6 +195,7 @@ object ReminderNotificationHelper {
             .setOnlyAlertOnce(false)
             .setContentIntent(openPending)
             .addAction(0, takenActionLabel, takenPending)
+            .addAction(0, "Adiar", snoozePending)
             .addAction(0, "✕ Pular", skipPending)
 
         if (prefs.fullScreenAlarmEnabled) {
